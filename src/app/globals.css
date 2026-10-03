@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Paleta H&O: azul marino casi negro + dorado como único acento */
+@theme {
+  --color-navy-950: #020b12;
+  --color-navy-900: #041522;
+  --color-navy-800: #08202f;
+  --color-navy-700: #0f2f43;
+  --color-gold: #d7a85d;
+  --color-gold-light: #e8c283;
+  --color-ivory: #f5f5f2;
+  --color-silver: #b9bdc2;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-archivo), var(--font-inter), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.75rem;
+  -webkit-text-size-adjust: 100%;
+  background: var(--color-navy-950);
+}
+
+body {
+  background: var(--color-navy-950);
+  color: var(--color-ivory);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold-light);
+  outline-offset: 3px;
+}
+
+::selection { background: var(--color-gold); color: var(--color-navy-950); }
+
+/* Reveal al entrar en pantalla (jerarquía: guía la lectura de arriba hacia abajo) */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+html:not(.js) .reveal { opacity: 1; transform: none; }
+
+/* Entrada del hero, escalonada */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .9s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+@keyframes settle { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+.settle { animation: settle 1.6s cubic-bezier(.16,1,.3,1) both; }
+
+/* Subrayado dorado de la navegación */
+.nav-link { position: relative; }
+.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--color-gold); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.16,1,.3,1); }
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+
+.press { transition: transform .15s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
+.press:active { transform: translateY(1px) scale(.985); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal, .rise, .settle { animation: none; opacity: 1; transform: none; transition: none; }
+  .nav-link::after, .press { transition: none; }
+}
