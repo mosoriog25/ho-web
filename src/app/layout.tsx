@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Inter } from "next/font/google";
 import "./globals.css";
-import { business } from "@/config/business";
+import { business, contacts } from "@/config/business";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const archivo = Archivo({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-archivo", display: "swap" });
@@ -38,7 +38,14 @@ const jsonLd = {
   "@type": "AutoRepair",
   name: business.name,
   url: business.domain,
-  telephone: business.phone,
+  contactPoint: contacts.map((c) => ({
+    "@type": "ContactPoint",
+    name: c.name,
+    telephone: c.phone,
+    contactType: "customer service",
+    areaServed: "CL",
+    availableLanguage: "es",
+  })),
   email: business.email,
   areaServed: "Santiago, Chile",
   sameAs: [business.instagramUrl],

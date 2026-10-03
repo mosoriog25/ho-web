@@ -2,7 +2,7 @@ import { Clock, EnvelopeSimple, InstagramLogo, MapPin, MapTrifold, Phone, Whatsa
 import SectionHeading from "./SectionHeading";
 import Reveal from "./Reveal";
 import ServiceForm from "./ServiceForm";
-import { business, telHref, whatsappUrl } from "@/config/business";
+import { business, contacts, telHref, whatsappUrl } from "@/config/business";
 
 const row =
   "press group flex min-h-[4.75rem] items-center gap-5 rounded-md border border-gold/30 bg-navy-900 px-5 py-3 hover:border-gold hover:bg-navy-800";
@@ -23,14 +23,20 @@ export default function Contact() {
         <div className="mt-12 grid gap-10 lg:grid-cols-[5fr_6fr] lg:gap-14">
           <Reveal>
             <div className="flex flex-col gap-4">
-              <a href={telHref} className={row}>
-                <Phone size={36} weight="light" className="shrink-0 text-gold" aria-hidden="true" />
-                <span><span className={label}>Llamar</span><span className="text-xl font-bold sm:text-2xl">{business.phoneDisplay}</span></span>
-              </a>
-              <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="press flex min-h-[4.75rem] items-center gap-5 rounded-md bg-gold px-5 py-3 text-navy-950 hover:bg-gold-light">
-                <WhatsappLogo size={38} weight="fill" className="shrink-0" aria-hidden="true" />
-                <span className="text-xl font-bold sm:text-2xl">Hablar por WhatsApp</span>
-              </a>
+              {contacts.map((c) => (
+                <div key={c.id} className="rounded-md border border-gold/30 bg-navy-900 p-5">
+                  <span className={label}>{c.name}</span>
+                  <a href={telHref(c)} className="mt-1 block text-xl font-bold hover:text-gold-light sm:text-2xl">{c.phoneDisplay}</a>
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <a href={telHref(c)} className="press flex min-h-14 items-center justify-center gap-2 rounded-md border-2 border-gold/80 text-base font-bold hover:bg-gold hover:text-navy-950">
+                      <Phone size={22} weight="bold" aria-hidden="true" /> Llamar
+                    </a>
+                    <a href={whatsappUrl(c)} target="_blank" rel="noopener noreferrer" className="press flex min-h-14 items-center justify-center gap-2 rounded-md bg-gold text-base font-bold text-navy-950 hover:bg-gold-light">
+                      <WhatsappLogo size={24} weight="fill" aria-hidden="true" /> WhatsApp
+                    </a>
+                  </div>
+                </div>
+              ))}
               <a href={`mailto:${business.email}`} className={row}>
                 <EnvelopeSimple size={36} weight="light" className="shrink-0 text-gold" aria-hidden="true" />
                 <span className="min-w-0"><span className={label}>Email</span><span className="block break-all text-lg font-semibold sm:text-xl">{business.email}</span></span>

@@ -1,6 +1,6 @@
 import { InstagramLogo } from "@phosphor-icons/react/dist/ssr";
 import Logo from "./Logo";
-import { business, navLinks, telHref } from "@/config/business";
+import { business, contacts, navLinks, telHref } from "@/config/business";
 
 export default function Footer() {
   return (
@@ -16,7 +16,9 @@ export default function Footer() {
         </nav>
         <div className="flex flex-col gap-1 text-base">
           <a href={business.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 py-1.5 hover:text-gold-light"><InstagramLogo size={24} weight="light" className="text-gold" aria-hidden="true" /> {business.instagram}</a>
-          <a href={telHref} className="py-1.5 hover:text-gold-light">{business.phoneDisplay}</a>
+          {contacts.map((c) => (
+            <a key={c.id} href={telHref(c)} className="py-1.5 hover:text-gold-light">{c.name.split(" ")[0]}: {c.phoneDisplay}</a>
+          ))}
         </div>
       </div>
       <p className="mx-auto mt-8 max-w-7xl px-5 text-sm text-silver sm:px-8">© {new Date().getFullYear()} {business.name}.</p>

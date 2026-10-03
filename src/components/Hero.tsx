@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ChatCircleDots, Phone, ShieldCheck, UsersThree, Wrench } from "@phosphor-icons/react/dist/ssr";
-import { telHref } from "@/config/business";
+import ContactChooser from "./ContactChooser";
 
 const points = [
   { icon: ShieldCheck, label: "Trabajo confiable" },
@@ -66,12 +66,12 @@ export default function Hero() {
             >
               <Wrench size={22} weight="bold" aria-hidden="true" /> Agendar servicio
             </a>
-            <a
-              href={telHref}
+            <ContactChooser
+              kind="call"
               className="press inline-flex min-h-14 items-center justify-center gap-3 rounded-md border-2 border-gold/80 bg-navy-950/50 px-8 text-base font-bold uppercase tracking-wider text-ivory backdrop-blur-sm hover:bg-gold hover:text-navy-950"
             >
               <Phone size={22} weight="bold" aria-hidden="true" /> Llamar ahora
-            </a>
+            </ContactChooser>
           </div>
 
           <ul className="rise mt-12 grid max-w-[36rem] gap-4 border-t border-gold/25 pt-7 sm:grid-cols-3 sm:gap-6" style={{ "--i": 4 } as React.CSSProperties}>

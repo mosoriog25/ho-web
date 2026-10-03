@@ -4,9 +4,6 @@ export const business = {
   name: "H&O Servicio Automotriz",
   shortName: "H&O",
   domain: "https://homotors.cl",
-  phoneDisplay: "+56 9 4502 3085",
-  phone: "+56945023085",
-  whatsapp: "56945023085",
   email: "revisionhomotors@gmail.com",
   instagram: "@homotors.cl",
   instagramUrl: "https://www.instagram.com/homotors.cl/",
@@ -16,9 +13,35 @@ export const business = {
   schedule: "",
 };
 
-export const telHref = `tel:${business.phone}`;
-export const whatsappUrl = (text?: string) =>
-  `https://wa.me/${business.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+export type Contact = {
+  id: string;
+  name: string;
+  phoneDisplay: string;
+  phone: string; // formato tel:
+  whatsapp: string; // formato wa.me (sin +)
+};
+
+// Contactos oficiales de H&O. Aquí se editan los teléfonos de toda la web.
+export const contacts: Contact[] = [
+  {
+    id: "diego",
+    name: "Diego Hofer",
+    phoneDisplay: "+56 9 4598 2085",
+    phone: "+56945982085",
+    whatsapp: "56945982085",
+  },
+  {
+    id: "cristobal",
+    name: "Cristóbal Hofer",
+    phoneDisplay: "+56 9 3252 9949",
+    phone: "+56932529949",
+    whatsapp: "56932529949",
+  },
+];
+
+export const telHref = (c: Contact) => `tel:${c.phone}`;
+export const whatsappUrl = (c: Contact, text?: string) =>
+  `https://wa.me/${c.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 export const navLinks = [
   { href: "#inicio", label: "Inicio" },

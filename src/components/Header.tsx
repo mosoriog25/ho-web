@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { List, Phone, X } from "@phosphor-icons/react";
 import Logo from "./Logo";
-import { navLinks, telHref } from "@/config/business";
+import ContactChooser from "./ContactChooser";
+import { navLinks } from "@/config/business";
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -50,19 +51,19 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-3">
-            <a
-              href={telHref}
+            <ContactChooser
+              kind="call"
               className="press hidden min-h-12 items-center gap-2.5 rounded-md bg-gold px-6 text-[0.95rem] font-bold text-navy-950 hover:bg-gold-light lg:inline-flex"
             >
               <Phone size={20} weight="fill" aria-hidden="true" /> Contáctanos
-            </a>
-            <a
-              href={telHref}
-              aria-label="Llamar a H&O"
+            </ContactChooser>
+            <ContactChooser
+              kind="call"
+              ariaLabel="Llamar a H&O"
               className="press inline-flex size-12 items-center justify-center rounded-md bg-gold text-navy-950 lg:hidden"
             >
               <Phone size={24} weight="fill" aria-hidden="true" />
-            </a>
+            </ContactChooser>
             <button
               type="button"
               className="press inline-flex size-12 items-center justify-center rounded-md border border-gold/50 text-gold-light lg:hidden"
@@ -87,9 +88,9 @@ export default function Header() {
                 </li>
               ))}
             </ul>
-            <a href={telHref} className="press mt-8 flex min-h-16 items-center justify-center gap-3 rounded-md bg-gold text-lg font-bold text-navy-950">
+            <ContactChooser kind="call" className="press mt-8 flex min-h-16 w-full items-center justify-center gap-3 rounded-md bg-gold text-lg font-bold text-navy-950">
               <Phone size={24} weight="fill" aria-hidden="true" /> Contáctanos
-            </a>
+            </ContactChooser>
           </nav>
         )}
       </header>
