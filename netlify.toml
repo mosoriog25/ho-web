@@ -1,8 +1,7 @@
-# Configuración de Netlify para Next.js (App Router).
-# Netlify aplica automáticamente su adaptador OpenNext; no se fija versión.
+# Next.js en Netlify: el soporte oficial (adaptador OpenNext) se aplica solo.
+# No se define "publish": Netlify lo gestiona para Next.js.
 [build]
   command = "npm run build"
-  publish = ".next"
 
 [build.environment]
   NODE_VERSION = "22"
