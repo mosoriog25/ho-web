@@ -1,0 +1,8 @@
+# Configuración de Netlify para Next.js (App Router).
+# Netlify aplica automáticamente su adaptador OpenNext; no se fija versión.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
