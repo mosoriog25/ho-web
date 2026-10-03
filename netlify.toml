@@ -1,7 +1,11 @@
-# Next.js en Netlify: el soporte oficial (adaptador OpenNext) se aplica solo.
-# No se define "publish": Netlify lo gestiona para Next.js.
+# Next.js en Netlify. Se declara el adaptador oficial (OpenNext) de forma explícita
+# para que se ejecute siempre al terminar `next build`. No se fija versión (sigue
+# recibiendo actualizaciones) ni se define "publish": el adaptador lo gestiona.
 [build]
   command = "npm run build"
 
 [build.environment]
   NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
