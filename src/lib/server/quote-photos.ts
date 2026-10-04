@@ -37,30 +37,123 @@ export async function removePhotos(db: ServiceClient, paths: string[]): Promise<
   await db.storage.from(QUOTE_BUCKET).remove(paths);
 }
 
+/** Edad mínima para considerar huérfana una carpeta (el Founder aprobó 24 h). */
+export const ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+/** Al enviar una cotización se rechazan fotos subidas hace más de esto. Menor que la edad de limpieza: así una carpeta que la
+ *  limpieza pueda borrar ya no puede convertirse en cotización (no hay carrera entre "enviar" y "limpiar"). */
+export const PHOTO_MAX_AGE_AT_SUBMIT_MS = 23 * 60 * 60 * 1000;
+
+const LIST_PAGE = 100;
+const MAX_FOLDERS_LISTED = 2000; // tope por pasada
+const MAX_REMOVALS_PER_RUN = 50; // el resto se limpia en la pasada siguiente
+
+/**
+ * ¿Alguna foto declarada se subió hace demasiado? Devuelve las rutas vencidas, o null si no se pudo comprobar
+ * (en ese caso se sigue: la limpieza vuelve a verificar antes de borrar y exige 24 h).
+ */
+export async function findStalePhotos(db: ServiceClient, quoteId: string, paths: string[], now: () => number = Date.now): Promise<string[] | null> {
+  const { data, error } = await db.storage.from(QUOTE_BUCKET).list(`quotes/${quoteId}`, { limit: 20 });
+  if (error || !data) return null;
+  const created = new Map(data.map((f) => [`quotes/${quoteId}/${f.name}`, Date.parse(f.created_at ?? f.updated_at ?? "")]));
+  return paths.filter((p) => {
+    const t = created.get(p);
+    return t !== undefined && !Number.isNaN(t) && now() - t > PHOTO_MAX_AGE_AT_SUBMIT_MS;
+  });
+}
+
+export type OrphanCleanupResult = {
+  foldersListed: number;
+  orphanCandidates: number;
+  removedFolders: number;
+  removedFiles: number;
+  skipped: number;
+  errors: string[];
+};
+
 /**
  * Limpia subidas HUÉRFANAS: carpetas quotes/<id>/ que no tienen cotización (el cliente subió y nunca envió, o falló).
- * Solo borra carpetas SIN fila en `quotes` y cuyo archivo más reciente es más viejo que `olderThanMs`.
- * Una cotización guardada jamás se toca. Tope de 500 carpetas por pasada.
+ *
+ * SEGURIDAD (nunca borrar lo legítimo):
+ *  - Si falla CUALQUIER consulta que decide qué carpetas son huérfanas (listar el bucket o preguntar qué cotizaciones
+ *    existen) se ABORTA antes de borrar nada (lanza un error). Jamás se decide "huérfana" sin certeza.
+ *  - Solo se consideran carpetas con nombre UUID. Una carpeta es huérfana solo si no existe la cotización con ese id.
+ *  - Justo antes de borrar una carpeta se vuelve a comprobar: sin cotización Y sin filas en quote_photos que apunten a ella.
+ *  - Solo se borra si TODOS sus archivos tienen fecha confiable y el más reciente es más viejo que `olderThanMs`.
+ *  - Un error en una carpeta la deja intacta y sigue con las demás (nunca se borra "por si acaso").
+ *  - `now` se puede inyectar (pruebas); en producción es el reloj real.
  */
-export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: number): Promise<{ checked: number; removedFolders: number; removedFiles: number }> {
+export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: number = ORPHAN_MIN_AGE_MS, now: () => number = Date.now): Promise<OrphanCleanupResult> {
   const bucket = db.storage.from(QUOTE_BUCKET);
-  const { data: folders } = await bucket.list("quotes", { limit: 500 });
-  const ids = (folders ?? []).map((f) => f.name).filter(isUuid);
+  const result: OrphanCleanupResult = { foldersListed: 0, orphanCandidates: 0, removedFolders: 0, removedFiles: 0, skipped: 0, errors: [] };
+
+  // 1) Carpetas existentes (paginado). Un error aquí aborta.
+  const ids: string[] = [];
+  for (let offset = 0; offset < MAX_FOLDERS_LISTED; offset += LIST_PAGE) {
+    const { data, error } = await bucket.list("quotes", { limit: LIST_PAGE, offset, sortBy: { column: "name", order: "asc" } });
+    if (error) throw new Error(`no se pudo listar quotes/: ${error.message}`);
+    const names = (data ?? []).map((f) => f.name);
+    ids.push(...names.filter(isUuid));
+    if (names.length < LIST_PAGE) break;
+  }
+  result.foldersListed = ids.length;
+
+  // 2) Cotizaciones que existen. Un error aquí también aborta (si no, TODAS parecerían huérfanas).
   const known = new Set<string>();
   for (let i = 0; i < ids.length; i += 100) {
-    const { data } = await db.from("quotes").select("id").in("id", ids.slice(i, i + 100));
+    const { data, error } = await db.from("quotes").select("id").in("id", ids.slice(i, i + 100));
+    if (error) throw new Error(`no se pudo consultar quotes: ${error.message}`);
     (data ?? []).forEach((r) => known.add(r.id as string));
   }
-  let removedFolders = 0;
-  let removedFiles = 0;
-  for (const id of ids.filter((x) => !known.has(x))) {
-    const { data: files } = await bucket.list(`quotes/${id}`, { limit: 20 });
-    const list = files ?? [];
-    const newest = Math.max(0, ...list.map((f) => Date.parse(f.created_at ?? f.updated_at ?? "") || 0));
-    if (list.length === 0 || Date.now() - newest < olderThanMs) continue;
-    await bucket.remove(list.map((f) => `quotes/${id}/${f.name}`));
-    removedFolders++;
-    removedFiles += list.length;
+  const orphans = ids.filter((id) => !known.has(id));
+  result.orphanCandidates = orphans.length;
+
+  // 3) Cada candidata, con verificación final antes de borrar.
+  for (const id of orphans) {
+    if (result.removedFolders >= MAX_REMOVALS_PER_RUN) {
+      result.skipped++;
+      continue;
+    }
+    try {
+      const { data: files, error: listError } = await bucket.list(`quotes/${id}`, { limit: 20 });
+      if (listError || !files) {
+        result.skipped++;
+        result.errors.push(`no se pudo listar una carpeta: ${listError?.message ?? "sin datos"}`);
+        continue;
+      }
+      if (files.length === 0) {
+        result.skipped++;
+        continue;
+      }
+      const times = files.map((f) => Date.parse(f.created_at ?? f.updated_at ?? ""));
+      if (times.some((t) => Number.isNaN(t)) || now() - Math.max(...times) < olderThanMs) {
+        result.skipped++; // sin fecha confiable, o demasiado reciente: no se toca
+        continue;
+      }
+      const [quote, refs] = await Promise.all([
+        db.from("quotes").select("id").eq("id", id).limit(1),
+        db.from("quote_photos").select("id").like("storage_path", `quotes/${id}/%`).limit(1),
+      ]);
+      if (quote.error || refs.error) {
+        result.skipped++;
+        result.errors.push("no se pudo verificar una carpeta antes de borrarla");
+        continue;
+      }
+      if ((quote.data?.length ?? 0) > 0 || (refs.data?.length ?? 0) > 0) {
+        result.skipped++; // apareció una cotización o una foto vinculada: se conserva
+        continue;
+      }
+      const { error: removeError } = await bucket.remove(files.map((f) => `quotes/${id}/${f.name}`));
+      if (removeError) {
+        result.skipped++;
+        result.errors.push(`no se pudo borrar una carpeta: ${removeError.message}`);
+        continue;
+      }
+      result.removedFolders++;
+      result.removedFiles += files.length;
+    } catch (e) {
+      result.skipped++;
+      result.errors.push(e instanceof Error ? e.message : "error inesperado en una carpeta");
+    }
   }
-  return { checked: ids.length, removedFolders, removedFiles };
+  return result;
 }

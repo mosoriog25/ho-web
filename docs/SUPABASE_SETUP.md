@@ -92,3 +92,6 @@ En SQL Editor, después de 0001 a 0003: ejecutar `supabase/migrations/0004_creat
 
 ## 10. G5.1: límite de frecuencia (migración 0005)
 Ejecutar en SQL Editor `supabase/migrations/0005_rate_limits.sql` (tabla `rate_limits` y funciones `rate_limit_hit` / `rate_limit_purge`, solo para la service role). Variable nueva, solo servidor y secreta: `RATE_LIMIT_SALT` (`openssl rand -hex 32`), en `.env.local` y, con otro valor, en Netlify. Nunca con prefijo `NEXT_PUBLIC_`.
+
+## 11. G5.2: limpieza programada (sin SQL nuevo)
+Variable nueva, solo servidor y secreta: `CRON_SECRET` (`openssl rand -hex 32`), en `.env.local` y, con otro valor, en Netlify (Site configuration > Environment variables, marcada como secreta). Opcional en Netlify: `CLEANUP_BASE_URL` (solo si la variable `URL` de Netlify no apunta al sitio principal). La función programada solo corre en deploys de producción. El procedimiento de limpieza de datos TEST está en `scripts/ops/README.md` y NO se ejecuta solo.

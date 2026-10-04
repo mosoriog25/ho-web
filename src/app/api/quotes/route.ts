@@ -1,6 +1,6 @@
 import { generateQuoteCode } from "@/lib/server/codes";
 import { fail, liveOnly, logError, ok, readJson, sameOrigin } from "@/lib/server/api";
-import { findBadPhotos, removePhotos } from "@/lib/server/quote-photos";
+import { findBadPhotos, findStalePhotos, removePhotos } from "@/lib/server/quote-photos";
 import { parseQuoteBody } from "@/lib/server/quotes";
 import { enforceRateLimit, LIMITS } from "@/lib/server/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -37,9 +37,13 @@ export async function POST(request: Request) {
   };
 
   try {
+    const quoteId0 = sentId ?? "";
     if (paths.length > 0) {
       const bad = await findBadPhotos(db, paths);
       if (bad.length > 0) return reject(400, "invalid", "Alguna foto no se pudo validar. Prueba con otras fotos o envía sin fotos.");
+      // Fotos subidas hace más de 23 h ya están cerca de la limpieza de huérfanos (24 h): se piden de nuevo.
+      const stale = await findStalePhotos(db, quoteId0, paths);
+      if (stale && stale.length > 0) return reject(400, "invalid", "Las fotos llevan demasiado tiempo subidas. Vuelve a agregarlas.");
     }
 
     const quoteId = sentId ?? crypto.randomUUID();

@@ -102,3 +102,8 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **La IP confiable es la que fija la plataforma** (`x-nf-client-connection-ip`); `x-forwarded-for` se ignora. Si no se puede limitar, la petición pasa y se registra (falla abierta), porque la base mantiene sus propias barreras (índice único de reservas, topes por teléfono, máximo de fotos).
 - **Capas de defensa de las rutas públicas:** origen, límite por IP, tope de 8 KB, validación estricta, honeypot, topes por teléfono, y restricciones en la base.
 - **Cabeceras de seguridad y CSP de bajo riesgo** en `next.config.ts`; `/api/availability` con caché de 15 s en la CDN.
+
+## Limpieza programada (Fase G5.2)
+- **Una ruta, un secreto, una función programada.** `netlify/functions/cleanup.mts` (diaria; Netlify la ejecuta solo en producción) llama a `POST /api/cron/cleanup` con `CRON_SECRET`. La ruta ejecuta `runCleanup`: huérfanos de más de 24 h y contadores vencidos. Nada de lo que decide qué borrar se basa en una consulta que pueda fallar en silencio: cualquier error de listado o de consulta ABORTA antes de borrar.
+- **Conservador por diseño:** una carpeta se borra solo si no tiene cotización ni filas de `quote_photos`, con fechas confiables y más de 24 h; se vuelve a verificar justo antes de borrar. El envío de una cotización rechaza fotos de más de 23 h, así no hay carrera entre "enviar" y "limpiar". No hay eliminación automática de cotizaciones ni de sus fotos reales (política de retención pendiente).
+- **Datos TEST:** el procedimiento para limpiarlos (SQL con guardas + script de archivos con ensayo) está preparado y no se ejecuta solo (`scripts/ops/`).

@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       uploads.push({ path, signedUrl: data.signedUrl });
     }
     // Mantenimiento oportunista (1 de cada 5 solicitudes): borra subidas huérfanas de más de 24 horas.
-    if (Math.random() < 0.2) await cleanupOrphanUploads(db, 24 * 60 * 60 * 1000).catch((e) => logError("api/quotes/uploads cleanup", e));
+    if (Math.random() < 0.2) await cleanupOrphanUploads(db).catch((e) => logError("api/quotes/uploads cleanup", e));
     return ok({ quoteId, uploads });
   } catch (e) {
     logError("api/quotes/uploads", e);
