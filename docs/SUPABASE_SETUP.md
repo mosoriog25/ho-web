@@ -1,17 +1,58 @@
-# Pasos para activar Supabase (los hace el Founder)
+# Pasos para activar Supabase (los hace el Founder, a mano, en la interfaz de Supabase)
 
-Nada de esto está hecho todavía. La web funciona en modo `demo` sin ellos.
+**Estado (2026-10-04):** el proyecto **H&O Motors** ya existe en Supabase pero está **vacío**: no se ha ejecutado ninguna migración ni configurado Storage/Auth. La web funciona en modo `demo` sin nada de esto.
 
-1. Crear un proyecto en supabase.com (región cercana a Chile, por ejemplo São Paulo). Anotar quién es el dueño de la cuenta.
-2. En SQL Editor, ejecutar `supabase/migrations/0001_ho_core.sql` (revisar antes: aún no se ha probado contra un proyecto real).
-3. Storage: crear el bucket **privado** `quote-photos` y la política de lectura para personal (está comentada al final del SQL).
-4. Authentication: habilitar "Email" con enlace mágico (OTP). Desactivar registro abierto. Crear los usuarios de Diego y Cristóbal con sus correos (**pendientes**) e insertarlos en la tabla `staff`.
-5. Netlify, Site configuration, Environment variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (secreta, solo servidor, nunca con prefijo `NEXT_PUBLIC_`)
-   - `ADMIN_ALLOWED_EMAILS` (lista separada por comas)
-   - `NEXT_PUBLIC_HO_MODE=live` (solo cuando todo lo anterior esté probado)
-6. Cargar las reglas reales de agenda (días, horarios, bloques) en `availability_rules` y `settings` cuando H&O las confirme.
+Las etiquetas de menú de Supabase cambian de vez en cuando; si algo no se llama igual, busca el equivalente más cercano.
+Nunca pegues claves en el chat ni en archivos de git. Las claves solo van en `.env.local` (ignorado por git) y en las variables de entorno de Netlify.
 
-Nunca se suben claves a git. `.env.example` solo lista los nombres.
+## 1. SQL: crear las tablas
+1. Abre el proyecto **H&O Motors** → menú izquierdo **SQL Editor** → **New query**.
+2. Abre `supabase/migrations/0001_ho_core.sql` en tu editor, copia TODO el contenido, pégalo y pulsa **Run**. Debe terminar con "Success. No rows returned". Ejecútalo **una sola vez**.
+   - Si da error, no queda nada a medias (va dentro de una transacción). Copia el mensaje de error (no contiene secretos) y pásaselo a Claude.
+3. **New query** de nuevo → pega `supabase/migrations/0002_storage.sql` → **Run**. Crea el bucket privado `quote-photos` y la política de lectura para personal.
+4. Verifica en **Table Editor**: deben aparecer 11 tablas (`staff`, `customers`, `vehicles`, `availability_rules`, `settings`, `time_blocks`, `appointments`, `quotes`, `quote_photos`, `vehicle_service_history`, `tracking_links`) y cada una debe decir **RLS enabled**. No debe haber ningún aviso "RLS disabled".
+
+## 2. Storage: comprobar el bucket
+1. Menú **Storage** → debe existir el bucket `quote-photos`.
+2. Debe figurar como **Private** (sin la etiqueta "Public"). Si estuviera público, ábrelo → editar → desmarcar "Public bucket".
+3. No hace falta subir nada ni crear más políticas.
+
+## 3. Authentication
+1. **Authentication** → **Sign In / Providers** (en versiones antiguas: Providers) → **Email** debe estar habilitado. Deja habilitado el inicio sin contraseña (magic link / OTP). No hace falta ningún proveedor social.
+2. En esa misma sección de ajustes de acceso, **desactiva "Allow new users to sign up"** (registro abierto apagado). Así nadie puede crearse una cuenta; solo entran quienes tú inviten.
+3. **Authentication** → **URL Configuration**:
+   - **Site URL:** `http://localhost:3000` por ahora (se cambia por la URL real de Netlify al activar `live`).
+   - **Redirect URLs:** añade `http://localhost:3000/**`. La URL de Netlify se añade más tarde.
+4. **Authentication** → **Users** → **Invite user** (o "Add user") para Diego y para Cristóbal, con sus correos reales (**pendientes de confirmar**). Con el registro cerrado, la invitación igual funciona.
+5. Cuando los usuarios existan, vuelve a **SQL Editor** y ejecuta esto (cambia los correos y nombres; no contiene secretos):
+
+```sql
+insert into public.staff (user_id, email, display_name)
+select id, email, 'Diego'     from auth.users where email = 'CORREO_DE_DIEGO';
+insert into public.staff (user_id, email, display_name)
+select id, email, 'Cristóbal' from auth.users where email = 'CORREO_DE_CRISTOBAL';
+```
+   Verifica con `select email, display_name from public.staff;` (deben salir 2 filas). Quien no esté en `staff` no ve nada del Admin aunque tenga cuenta.
+6. Aviso: el correo integrado de Supabase tiene un límite bajo de envíos por hora (sirve para pruebas). Para uso real conviene configurar un SMTP propio más adelante (**Authentication** → SMTP Settings).
+
+## 4. Dónde están las claves (solo copiar a lugares privados)
+- **URL del proyecto y claves:** **Project Settings** (engranaje) → **API Keys** (y **Data API** para la URL del proyecto).
+  - Clave **publishable** (`sb_publishable_...`), o en la pestaña "Legacy API keys" la **anon**.
+  - Clave **secret** (`sb_secret_...`), o en "Legacy" la **service_role**. **Esta es la que nunca puede salir del servidor.**
+- Cópialas directo desde esa pantalla a `.env.local` (cuando Claude te lo indique en Fase G). No las pegues en el chat.
+
+## 5. Variables de entorno
+
+| Variable | Tipo | Dónde va | Valor |
+|---|---|---|---|
+| `NEXT_PUBLIC_HO_MODE` | **Pública** (viaja al navegador) | `.env.local` y Netlify | `off` / `demo` / `live`. En producción `off` hasta que todo esté probado. |
+| `NEXT_PUBLIC_SUPABASE_URL` | **Pública** | `.env.local` y Netlify | URL del proyecto (`https://xxxx.supabase.co`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Pública**, segura para el navegador porque RLS la limita | `.env.local` y Netlify | Clave publishable (o anon) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **SECRETA, solo servidor.** Se salta RLS. Jamás con prefijo `NEXT_PUBLIC_`, jamás en git ni en el chat | `.env.local` y Netlify (marcada como secret) | Clave secret (o service_role) |
+| `ADMIN_ALLOWED_EMAILS` | **Solo servidor** (no es secreta, pero no se expone) | `.env.local` y Netlify | Correos de Diego y Cristóbal separados por coma (pendientes) |
+
+Si la clave secreta se filtra por error: **Project Settings** → **API Keys** → rotarla, y actualizar Netlify.
+
+## 6. Más adelante (no ahora)
+- Cargar las reglas reales de agenda (días, horarios, bloques) en `availability_rules` y `settings` cuando H&O las confirme. Hasta entonces, sin filas = agenda cerrada.
+- Añadir la URL de Netlify en Site URL y Redirect URLs, y cambiar `NEXT_PUBLIC_HO_MODE=live` en Netlify solo cuando todo esté probado.
