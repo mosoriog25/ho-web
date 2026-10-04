@@ -2,6 +2,7 @@ import { generateAppointmentCode } from "@/lib/server/codes";
 import { parseAppointmentBody } from "@/lib/server/appointments";
 import { fail, liveOnly, logError, ok, readJson, sameOrigin } from "@/lib/server/api";
 import { loadLiveAvailability } from "@/lib/server/availability";
+import { enforceRateLimit, LIMITS } from "@/lib/server/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 // Solicitud de hora (nace "pendiente"; H&O la confirma). Todo se valida aquí: el navegador no es de fiar.
@@ -12,6 +13,13 @@ export async function POST(request: Request) {
   if (off) return off;
   if (!sameOrigin(request)) return fail(403, "invalid", "Solicitud no permitida.");
 
+  const db = createSupabaseServiceClient();
+  if (!db) return fail(503, "unavailable", "El servicio no está disponible por ahora.");
+
+  // Límite de frecuencia por IP: antes de leer el cuerpo, para que un abuso cueste lo mínimo.
+  const limited = await enforceRateLimit(request, db, "appointments", LIMITS.appointments);
+  if (limited) return limited;
+
   const body = await readJson(request);
   if (!body.ok) return body.res;
 
@@ -21,9 +29,6 @@ export async function POST(request: Request) {
 
   // Honeypot: un bot llenó el campo oculto. Se responde "éxito" sin guardar nada para no darle pistas.
   if (honeypot) return ok({ code: generateAppointmentCode() });
-
-  const db = createSupabaseServiceClient();
-  if (!db) return fail(503, "unavailable", "El servicio no está disponible por ahora.");
 
   try {
     // 1) La hora debe seguir libre según reglas, bloqueos, reservas, anticipación mínima y horizonte.

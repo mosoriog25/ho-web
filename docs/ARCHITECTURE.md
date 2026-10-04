@@ -96,3 +96,9 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **Nada existe hasta el final:** `/api/quotes/uploads` solo emite URLs; `/api/quotes` verifica los archivos (JPEG real, no el tipo declarado) y crea la cotización con sus fotos en una transacción (`create_quote_request`). Cualquier falla borra las fotos subidas; las subidas abandonadas las elimina `cleanupOrphanUploads`.
 - **Tres barreras para el máximo de 4 fotos:** servidor, función SQL y trigger de la base.
 - **Admin:** la lectura trae `quote_photos` y firma las URLs (memoria del navegador, renovadas antes de vencer, olvidadas al cerrar sesión). Las pantallas no cambiaron: reciben `photos: string[]`.
+
+## Límite de frecuencia y cabeceras (Fase G5.1)
+- **Por IP, hasheada y atómica.** Cada ruta pública llama a `enforceRateLimit` (`src/lib/server/rate-limit.ts`) antes de leer el cuerpo; el conteo ocurre en la base con `rate_limit_hit` (ventana fija, `INSERT ... ON CONFLICT`), por lo que ráfagas simultáneas se cuentan exactamente. La clave es `<ruta>:<ventana>:<HMAC de la IP con RATE_LIMIT_SALT>`: la base nunca ve una IP.
+- **La IP confiable es la que fija la plataforma** (`x-nf-client-connection-ip`); `x-forwarded-for` se ignora. Si no se puede limitar, la petición pasa y se registra (falla abierta), porque la base mantiene sus propias barreras (índice único de reservas, topes por teléfono, máximo de fotos).
+- **Capas de defensa de las rutas públicas:** origen, límite por IP, tope de 8 KB, validación estricta, honeypot, topes por teléfono, y restricciones en la base.
+- **Cabeceras de seguridad y CSP de bajo riesgo** en `next.config.ts`; `/api/availability` con caché de 15 s en la CDN.

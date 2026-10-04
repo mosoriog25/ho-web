@@ -1,6 +1,6 @@
 # H&O Motors: HANDOFF (leer primero en cada chat nuevo)
 
-Última actualización: 2026-10-04, al cerrar la etapa G4 (probada de extremo a extremo; falta el commit aprobado por el Founder). Mantener este archivo al día al cerrar cada tarea.
+Última actualización: 2026-10-04, al cerrar G5.1 (código y pruebas listos; pendiente de revisión y commit; G5.2 y G5.3 no iniciadas). Mantener este archivo al día al cerrar cada tarea.
 
 ## Reglas de trabajo
 - Rama: **`v1-operativa`**. No tocar `main` (línea base de producción `4fe9f73`), **no tocar `netlify.toml`**, no hacer push, merge ni deploy sin orden explícita del Founder.
@@ -18,7 +18,7 @@
 | **G2** | Disponibilidad y reservas LIVE (`/api/*` + service role), reglas TEST de agenda | **TERMINADA y probada** (ver abajo) |
 | **G3** | Admin LIVE (Hoy, Agenda, Clientes, Cotizaciones, acciones) | **TERMINADA y probada** (ver abajo) |
 | **G4** | Cotizaciones públicas + fotos en Storage `quote-photos` | **TERMINADA y probada** (ver abajo); pendiente de commit |
-| G5 | Hardening, rate limiting, QA end-to-end, `netlify build` | Pendiente |
+| **G5** | Endurecimiento para producción. **G5.1** límite de frecuencia + cabeceras/CSP (código listo, pendiente de commit) · **G5.2** limpieza programada + procedimiento de datos TEST · **G5.3** pruebas persistentes en `scripts/qa/` + branch deploy | En curso: G5.1 lista para revisión; revisión del Founder entre etapas |
 
 ## Estado verificado (2026-10-04)
 - Rama `v1-operativa`: Fases A a F + auditoría SQL (`563a9ee`) + G1 (`a8b9670`, ya en `origin/v1-operativa`) + G2 (último commit local; **sin push**). `main` sigue en `4fe9f73`.
@@ -94,6 +94,35 @@ NO probado aún (manual, en el navegador del Founder): interfaz del Admin en mó
 
 ## Skills de Emil Kowalski (.claude/skills)
 Instaladas el 2026-10-04 con `npx skills add emilkowalski/skills -a claude-code -s '*' -y` (proyecto, no global): 14 skills en `.claude/skills/` más `skills-lock.json` en la raíz. Son solo Markdown (ningún archivo de código), no afectan lint, `tsc` ni build. **Decisión del Founder:** versionarlas para trabajar desde otros computadores, pero en un commit SEPARADO del de G3. Tres no aplican a una web Next.js (`animate-expo`, `write-swift`, `apple-design`). Relevantes para el Visual/Immersive Pass: `animate`, `emil-design-eng`, `mobile-native`, `review-animations`, `improve-animations`, `find-animation-opportunities`, `break-ui`, `prototype`.
+
+## G5: decisiones aprobadas por el Founder (2026-10-04)
+- **Etapas con revisión entre cada una** (no avanzar sola): G5.1 rate limiting + seguridad; G5.2 limpieza programada + procedimiento TEST; G5.3 QA persistente + branch deploy.
+- **Límites por IP (aprobados):** `GET /api/availability` 60/min; `POST /api/appointments` 5/10 min y 15/día; `POST /api/quotes/uploads` 8/10 min y 20/día; `POST /api/quotes` 5/10 min. IP **hasheada con `RATE_LIMIT_SALT`**, nunca en claro. Se mantienen honeypot, topes por teléfono, validación en servidor y límites de tamaño.
+- **Limpieza programada:** **Netlify Scheduled Functions** (`netlify/functions/`, sin tocar `netlify.toml`; corren SOLO en deploys de producción, 30 s de tope). Ruta `/api/cron/cleanup` protegida con `CRON_SECRET`: borra solo fotos huérfanas de más de 24 h y purga contadores viejos; **nunca** archivos de cotizaciones guardadas. No se limpian todavía los datos TEST.
+- **QA:** `scripts/qa/` con README y pruebas repetibles (puede agregarse `tsx` como devDependency), ejecutables desde otro computador. **Ninguna prueba destructiva corre sola; las que escriben en Supabase exigen una acción o autorización explícita.**
+- **CSP:** solo el básico de bajo riesgo (sin nonces ni política estricta de scripts, que implicaría una refactorización mayor).
+- **CAPTCHA (Cloudflare Turnstile): NO** en V1; queda como defensa futura si hay abuso real. No agregar fricción.
+- **SMTP: sin proveedor decidido. BLOQUEO DE LANZAMIENTO, no de G5.** Después se presentarán opciones simples (costo, facilidad, dominio homotors.cl, confiabilidad, Supabase Auth, bajo volumen). No configurar ningún proveedor todavía.
+- **Notificaciones:** una **G6 separada** (evaluar correo, push y WhatsApp y elegir lo más práctico para Diego y Cristóbal). No implementar todavía.
+- **Retención de fotos y cotizaciones:** **sin política definitiva**; pendiente para la Privacy Policy. **No hay eliminación automática de cotizaciones reales ni de sus fotos**; la limpieza solo afecta archivos huérfanos.
+- **Backups:** no se modifica nada por ahora. **Riesgo a documentar y revisar antes del lanzamiento:** el plan gratuito de Supabase no incluye restauración a un punto en el tiempo (hay copias diarias solo en planes de pago); opciones: pasar a un plan con respaldos, o exportar periódicamente con `pg_dump`/script a un lugar seguro.
+- **Branch deploy:** el push se autoriza SOLO al llegar a G5.3 con G5.1 y G5.2 terminadas y validadas. Antes del push: listar los commits a subir, confirmar que no hay secretos, que `main` no se modifica y qué variables configurar en Netlify. Sin merge a `main` ni deploy de producción.
+- **Siguen vigentes:** paleta sin cambios, sin Visual/3D Pass, sin tocar Hero/About/services, sin borrar datos TEST, sin Privacy/Terms, sin tocar el dominio, `DESIGN_STANDARD.md` obligatorio.
+
+## G5.1: lo que existe (límite de frecuencia y seguridad)
+- **Migración `0005_rate_limits.sql`** (ejecutada por el Founder): tabla `rate_limits` (clave, inicio de ventana, conteo; RLS sin políticas; sin permisos para anon/authenticated; sin columna de IP), `rate_limit_hit(clave, límite, ventana)` (conteo atómico con `INSERT ... ON CONFLICT`, devuelve permitido, conteo y `retry_after`) y `rate_limit_purge()` (borra ventanas de más de 2 días; la usará la limpieza de G5.2). Además purga de forma oportunista (2 % de las llamadas). Solo `service_role` ejecuta las funciones.
+- **`src/lib/server/rate-limit.ts`:** `LIMITS` (los valores aprobados), `clientIp` (cabecera `x-nf-client-connection-ip` de Netlify, o `x-real-ip`; NO se usa `x-forwarded-for` porque su primer valor lo puede escribir el visitante), `hashIp` (HMAC-SHA256 con `RATE_LIMIT_SALT`, 32 hex) y `enforceRateLimit`. Claves `<ruta>:<ventana>:<hash>`. Se evalúa primero la ventana corta, así un bloqueo corto no gasta el cupo diario. Respuesta 429 con `Retry-After`, mensaje en español ("Espera 8 minutos…", "…3 horas…") y `no-store`.
+- **Falla abierta, con registro:** sin IP confiable, sin `RATE_LIMIT_SALT` o si la base falla, la petición PASA y se registra el motivo (sin IP ni secretos). Un fallo del limitador no deja sin servicio a los clientes. **Launch gate: confirmar que Netlify entrega la cabecera de IP y que `RATE_LIMIT_SALT` está configurada** (se verifica en el branch deploy).
+- **Rutas:** las 4 rutas públicas validan origen, aplican el límite ANTES de leer el cuerpo y luego siguen igual que antes. `/api/availability` agrega `Cache-Control: public, max-age=0, s-maxage=15, stale-while-revalidate=30` (las respuestas servidas desde la CDN no gastan cupo; la reserva vuelve a validar la hora al enviarse).
+- **`next.config.ts`:** `poweredByHeader: false` y cabeceras: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (cámara solo del propio origen; las fotos usan `<input type="file">`), `X-Frame-Options: DENY`, `Strict-Transport-Security: max-age=31536000` (sin includeSubDomains ni preload hasta decidir el dominio) y CSP de bajo riesgo `base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'`.
+- **Variable nueva (secreta, solo servidor):** `RATE_LIMIT_SALT` (`openssl rand -hex 32`). Está en `.env.local` y en `.env.example` (sin valor). En Netlify se usará una distinta.
+
+### Pruebas de G5.1 (2026-10-04; servidor de producción real contra Supabase; IPs 203.0.113.x en la cabecera de la plataforma)
+**Todas OK:** disponibilidad 200 con caché de 15 s y sin datos personales; reservas 5 pasan y la 6ª es 429 con `Retry-After` de 428 s; el 429 es claro y `no-store`; otra IP no se ve afectada; cambiar `x-forwarded-for` no evita el bloqueo; tope diario (contador sembrado en 14: la 15 pasa, la 16 es 429 con ~3,3 h); subidas 8 pasan y la 9ª es 429, y tope diario de 20; cotizaciones 5/10 min. **Concurrencia real:** 20 cotizaciones a la vez -> exactamente 5 pasan y 15 son 429; 12 reservas a la vez -> 5 y 7; 15 subidas a la vez -> 8 y 7; 70 consultas de disponibilidad a la vez -> 60 y 10. Sin cabecera de IP el limitador se omite y se registra. **Privacidad:** la tabla no contiene ninguna IP (18 filas revisadas), todas las claves tienen la forma esperada y el hash solo se reproduce con la sal real. **Flujos legítimos con el limitador activo:** reserva real (`HO-GGKU`), cotización sin fotos (`HO-CTZV`) y una cotización con 1 foto desde el navegador (`HO-CNZQ`). **Navegador:** `/agendar` muestra horas, `/cotizar` envía con foto, el acceso del Admin carga, 0 errores de consola con el CSP. **Cabeceras:** presentes en `/`, `/cotizar`, `/admin` y `/api/availability`; sin `X-Powered-By`. **Regresión:** G2 (disponibilidad, validaciones, honeypot), G3 (lectura del Admin) y G4 (`g4-storage`: límites, archivos falsos, subida incompleta, privacidad del bucket y limpieza de huérfanos) OK. **QA:** lint OK; `tsc` OK; builds `off`, `demo` y `live` OK; `off` -> las 3 APIs 404; `demo` -> `/api/quotes` 404 y `/agendar` y `/admin` 200; `npm audit --omit=dev` 0 vulnerabilidades; ni el valor de la service role ni el de la sal ni sus nombres aparecen en el navegador.
+Limitación conocida: los contadores usan ventana fija (puede haber una ráfaga de hasta el doble en el cambio de ventana). La cabecera de IP de Netlify no se pudo verificar fuera de Netlify.
+
+### Datos TEST creados por G5.1 (NO limpiados)
+`HO-GGKU` (reserva 2026-10-06 14:00, "TEST G5.1 Reserva"), `HO-CTZV` y `HO-CNZQ` (cotizaciones "TEST G5.1 Cotizacion" y "TEST G5.1 UI", esta con 1 foto), vehículo `TSTG53`, y filas en `rate_limits` con hashes de IPs de documentación (inofensivas; las purga `rate_limit_purge`).
 
 ## G4: lo que existe (cotizaciones LIVE con fotos privadas)
 - **Flujo del cliente** (`src/lib/data/live-api.ts`, `requestQuote`), en 3 pasos; ninguna cotización existe hasta el último:

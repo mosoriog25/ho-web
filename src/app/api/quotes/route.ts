@@ -2,6 +2,7 @@ import { generateQuoteCode } from "@/lib/server/codes";
 import { fail, liveOnly, logError, ok, readJson, sameOrigin } from "@/lib/server/api";
 import { findBadPhotos, removePhotos } from "@/lib/server/quote-photos";
 import { parseQuoteBody } from "@/lib/server/quotes";
+import { enforceRateLimit, LIMITS } from "@/lib/server/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 // Paso 2 de "cotizar": recibe los datos y las rutas de las fotos YA subidas. La cotización solo existe si TODO es válido:
@@ -13,6 +14,12 @@ export async function POST(request: Request) {
   if (off) return off;
   if (!sameOrigin(request)) return fail(403, "invalid", "Solicitud no permitida.");
 
+  const db = createSupabaseServiceClient();
+  if (!db) return fail(503, "unavailable", "El servicio no está disponible por ahora.");
+
+  const limited = await enforceRateLimit(request, db, "quotes", LIMITS.quotes);
+  if (limited) return limited;
+
   const body = await readJson(request);
   if (!body.ok) return body.res;
 
@@ -22,9 +29,6 @@ export async function POST(request: Request) {
 
   // Honeypot: se responde "éxito" sin guardar. Las subidas quedan huérfanas y la limpieza las borra.
   if (honeypot) return ok({ code: generateQuoteCode() });
-
-  const db = createSupabaseServiceClient();
-  if (!db) return fail(503, "unavailable", "El servicio no está disponible por ahora.");
 
   // Cualquier salida sin cotización borra las fotos ya subidas (no quedan archivos sueltos).
   const reject = async (status: number, code: "invalid" | "too_many" | "unavailable", message: string) => {

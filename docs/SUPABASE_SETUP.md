@@ -89,3 +89,6 @@ Variable nueva (solo servidor): `SUPABASE_SERVICE_ROLE_KEY`. En Supabase: **Proj
 
 ## 9. G4: cotizaciones con fotos (migración 0004)
 En SQL Editor, después de 0001 a 0003: ejecutar `supabase/migrations/0004_create_quote.sql` (función `create_quote_request`, solo la service role puede ejecutarla). El bucket privado `quote-photos` y su política de lectura para el staff ya los creó `0002_storage.sql`; comprobar en **Storage** que siga **Private**. No hay variables nuevas.
+
+## 10. G5.1: límite de frecuencia (migración 0005)
+Ejecutar en SQL Editor `supabase/migrations/0005_rate_limits.sql` (tabla `rate_limits` y funciones `rate_limit_hit` / `rate_limit_purge`, solo para la service role). Variable nueva, solo servidor y secreta: `RATE_LIMIT_SALT` (`openssl rand -hex 32`), en `.env.local` y, con otro valor, en Netlify. Nunca con prefijo `NEXT_PUBLIC_`.

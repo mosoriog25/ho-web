@@ -1,5 +1,6 @@
 import { fail, liveOnly, logError, ok, readJson, sameOrigin } from "@/lib/server/api";
 import { cleanupOrphanUploads, QUOTE_BUCKET } from "@/lib/server/quote-photos";
+import { enforceRateLimit, LIMITS } from "@/lib/server/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { MAX_QUOTE_PHOTOS } from "@/lib/validation";
 
@@ -10,15 +11,18 @@ export async function POST(request: Request) {
   if (off) return off;
   if (!sameOrigin(request)) return fail(403, "invalid", "Solicitud no permitida.");
 
+  const db = createSupabaseServiceClient();
+  if (!db) return fail(503, "unavailable", "El servicio no está disponible por ahora.");
+
+  const limited = await enforceRateLimit(request, db, "quote-uploads", LIMITS.quoteUploads);
+  if (limited) return limited;
+
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const count = (body.data as { count?: unknown } | null)?.count;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_QUOTE_PHOTOS) {
     return fail(400, "invalid", `Puedes subir entre 1 y ${MAX_QUOTE_PHOTOS} fotos.`);
   }
-
-  const db = createSupabaseServiceClient();
-  if (!db) return fail(503, "unavailable", "El servicio no está disponible por ahora.");
 
   try {
     const quoteId = crypto.randomUUID();
