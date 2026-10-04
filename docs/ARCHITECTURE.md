@@ -7,7 +7,7 @@ Rama de trabajo: `v1-operativa`. Línea base de producción: commit `4fe9f73` (`
 |---|---|
 | `off` | Reservas apagadas. La web se comporta como en producción hoy (WhatsApp/teléfono). **Valor por defecto en producción.** |
 | `demo` | Reservas y Admin con datos locales del navegador (localStorage), con aviso DEMO. Valor por defecto en `npm run dev`. |
-| `live` | Backend real (Supabase). G1: acceso al Admin. G2: `/agendar` con disponibilidad y solicitudes reales. G3: Admin con datos reales. Cotizaciones públicas con fotos (G4) pendientes. |
+| `live` | Backend real (Supabase). G1: acceso al Admin. G2: `/agendar` con disponibilidad y solicitudes reales. G3: Admin con datos reales. G4: cotizaciones públicas con fotos privadas. |
 
 Así, aunque esta rama se mezcle por error, la web pública no muestra reservas de prueba.
 
@@ -90,3 +90,9 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **Lectura compartida y refresco:** una sola consulta (reservas con cliente y vehículo, bloqueos, cotizaciones, reglas) alimenta todas las pantallas; se refresca al volver a la pestaña y cada 30 s.
 - **Reglas de agenda:** el Admin usa las reglas de la base (no las de `src/config/booking.ts`, que son solo demo) para dibujar la agenda y validar "Cambiar hora".
 - **Doble reserva y bloqueos en el Admin:** la validación del cliente da mensajes claros, pero el índice único y el trigger de horas bloqueadas de la base son la última barrera (probado).
+
+## Cotizaciones con fotos privadas (Fase G4)
+- **Bucket privado `quote-photos`, sin URLs públicas.** El cliente sube con URLs firmadas de subida (una por foto, ruta fija) y el Admin lee con URLs firmadas de lectura de 1 hora generadas con su propia sesión de staff.
+- **Nada existe hasta el final:** `/api/quotes/uploads` solo emite URLs; `/api/quotes` verifica los archivos (JPEG real, no el tipo declarado) y crea la cotización con sus fotos en una transacción (`create_quote_request`). Cualquier falla borra las fotos subidas; las subidas abandonadas las elimina `cleanupOrphanUploads`.
+- **Tres barreras para el máximo de 4 fotos:** servidor, función SQL y trigger de la base.
+- **Admin:** la lectura trae `quote_photos` y firma las URLs (memoria del navegador, renovadas antes de vencer, olvidadas al cerrar sesión). Las pantallas no cambiaron: reciben `photos: string[]`.

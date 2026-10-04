@@ -86,3 +86,6 @@ Ejecutar en SQL Editor, en este orden, después de `0001` y `0002`:
 2. `supabase/test-data/g2_test_availability.sql`: reglas de agenda **TEST, no confirmadas por H&O** (lunes a viernes 09:00–18:00, bloques de 60 min, capacidad 1, mínimo 24 h, horizonte 30 días). Se reemplazan por las reales cuando H&O las confirme.
 
 Variable nueva (solo servidor): `SUPABASE_SERVICE_ROLE_KEY`. En Supabase: **Project Settings → API Keys → Secret keys** (`sb_secret_...`). Va en `.env.local` y **nunca** en una variable `NEXT_PUBLIC_*`, en git ni en el chat. No va en Netlify hasta que se autorice un branch deploy LIVE.
+
+## 9. G4: cotizaciones con fotos (migración 0004)
+En SQL Editor, después de 0001 a 0003: ejecutar `supabase/migrations/0004_create_quote.sql` (función `create_quote_request`, solo la service role puede ejecutarla). El bucket privado `quote-photos` y su política de lectura para el staff ya los creó `0002_storage.sql`; comprobar en **Storage** que siga **Private**. No hay variables nuevas.

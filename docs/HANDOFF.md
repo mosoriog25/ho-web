@@ -1,6 +1,6 @@
 # H&O Motors: HANDOFF (leer primero en cada chat nuevo)
 
-Última actualización: 2026-10-04, al cerrar la etapa G3. Mantener este archivo al día al cerrar cada tarea.
+Última actualización: 2026-10-04, al cerrar la etapa G4 (probada de extremo a extremo; falta el commit aprobado por el Founder). Mantener este archivo al día al cerrar cada tarea.
 
 ## Reglas de trabajo
 - Rama: **`v1-operativa`**. No tocar `main` (línea base de producción `4fe9f73`), **no tocar `netlify.toml`**, no hacer push, merge ni deploy sin orden explícita del Founder.
@@ -16,7 +16,7 @@
 | **G1** | Clientes Supabase, variables, Auth del Admin (magic link), puerta `staff` | **TERMINADA y probada** (ver abajo) |
 | **G2** | Disponibilidad y reservas LIVE (`/api/*` + service role), reglas TEST de agenda | **TERMINADA y probada** (ver abajo) |
 | **G3** | Admin LIVE (Hoy, Agenda, Clientes, Cotizaciones, acciones) | **TERMINADA y probada** (ver abajo) |
-| G4 | Cotizaciones públicas + fotos en Storage `quote-photos` | Pendiente de aprobación |
+| **G4** | Cotizaciones públicas + fotos en Storage `quote-photos` | **TERMINADA y probada** (ver abajo); pendiente de commit |
 | G5 | Hardening, rate limiting, QA end-to-end, `netlify build` | Pendiente |
 
 ## Estado verificado (2026-10-04)
@@ -94,6 +94,42 @@ NO probado aún (manual, en el navegador del Founder): interfaz del Admin en mó
 ## Skills de Emil Kowalski (.claude/skills)
 Instaladas el 2026-10-04 con `npx skills add emilkowalski/skills -a claude-code -s '*' -y` (proyecto, no global): 14 skills en `.claude/skills/` más `skills-lock.json` en la raíz. Son solo Markdown (ningún archivo de código), no afectan lint, `tsc` ni build. **Decisión del Founder:** versionarlas para trabajar desde otros computadores, pero en un commit SEPARADO del de G3. Tres no aplican a una web Next.js (`animate-expo`, `write-swift`, `apple-design`). Relevantes para el Visual/Immersive Pass: `animate`, `emil-design-eng`, `mobile-native`, `review-animations`, `improve-animations`, `find-animation-opportunities`, `break-ui`, `prototype`.
 
+## G4: lo que existe (cotizaciones LIVE con fotos privadas)
+- **Flujo del cliente** (`src/lib/data/live-api.ts`, `requestQuote`), en 3 pasos; ninguna cotización existe hasta el último:
+  1. `POST /api/quotes/uploads` `{count: 1..4}` -> `{quoteId, uploads:[{path, signedUrl}]}`: URLs FIRMADAS de subida (una por foto, ruta fija `quotes/<quoteId>/<uuid>.jpg`, vencen en 2 h). No crea nada en la base.
+  2. El navegador sube cada JPEG (ya comprimido a 1280 px, calidad 0,72) con `PUT` directo al almacenamiento usando su URL firmada. No hace falta ninguna clave en el navegador.
+  3. `POST /api/quotes` `{quoteId, paths, datos...}`: el servidor valida el cuerpo, **lee los archivos reales** y exige JPEG de verdad (tamaño 500 B a 2 MB, inicio `FF D8 FF`, fin `FF D9`; el bucket solo valida el tipo que DECLARA el cliente), y llama a `create_quote_request` (migración `0004`: cliente + vehículo opcional + cotización + fotos en una transacción).
+- **Subida incompleta o inválida:** si falta un archivo, no es JPEG, la base rechaza algo o hay error, no se crea la cotización y **el servidor borra las fotos ya subidas**. Si el cliente nunca envía el paso 3 quedan archivos huérfanos sin fila en `quotes`: los elimina `cleanupOrphanUploads` (`src/lib/server/quote-photos.ts`; solo borra carpetas SIN cotización y con archivos de más de 24 h; tope de 500 carpetas por pasada). Hoy se ejecuta de forma oportunista (1 de cada 5 llamadas a `/api/quotes/uploads`). **Pendiente en G5:** una limpieza programada, porque no depende de que haya tráfico.
+- **Máximo 4 fotos:** validado en el servidor (`count` y `paths`), en `create_quote_request` (`too_many_photos`) y por el trigger `quote_photos_max4` de `0001` (también con inserción directa). Cada ruta debe pertenecer a la cotización (`quotes/<id>/...`), se valida en el servidor y en la función SQL.
+- **Honeypot** (campo `website`), tope de 8 KB, revisión de origen y validación estricta de tipos, igual que `/api/appointments`. Tope anti-abuso de **5 cotizaciones abiertas** (`nueva` o `en_revision`) por teléfono, en la función SQL (constante, no es una regla de H&O).
+- **Admin** (`src/lib/data/live-admin.ts`): la consulta de cotizaciones trae `quote_photos` y firma **URLs de lectura de 1 hora con la sesión del staff** (política `staff read quote photos` de `0002`); se guardan en memoria y se renuevan 15 min antes de vencer para que las fotos no se recarguen en cada refresco; `clearPhotoUrls()` las olvida al cerrar sesión. Ninguna foto tiene URL pública ni se puede enumerar sin sesión de staff. Las pantallas de Cotizaciones (miniaturas, detalle, visor ampliable, Llamar, WhatsApp y Nueva -> En revisión -> Respondida) no cambiaron: ya recibían `photos: string[]`.
+- **Modos:** `quoteEnabled` = `demo` o `live`. En live `/cotizar` ofrece el flujo (sin aviso DEMO) y las FAQ vuelven a mostrarse; `off` y `demo` no cambian.
+- **No se promete precio ni tiempo de respuesta** (los textos del flujo no cambiaron).
+
+### Migración `0004_create_quote.sql`
+Ejecutada por el Founder con éxito. Función `create_quote_request`, solo ejecutable por `service_role`. Probada antes en Postgres local (PGlite): sin fotos, 1 foto, 4 fotos con patente; 5 fotos y rutas de otra cotización se rechazan sin dejar nada a medias; código repetido (23505); tope de abiertas; no sobrescribe nombre de un teléfono conocido; `anon` y `authenticated` no pueden ejecutarla; la base rechaza una 5ª foto aunque se inserte directo.
+
+### Pruebas de G4 (2026-10-04, Supabase real, desde el navegador integrado)
+- **Sin necesitar `0004` (57 comprobaciones OK):** límites de `/api/quotes/uploads` (0, 5, texto, negativo, decimal, sin JSON, origen ajeno); URLs firmadas bajo `quotes/<quoteId>/`; imagen de 2,004 MB y tipo `text/plain` rechazados por el bucket; la URL firmada no sirve para otra ruta ni sobrescribe; **texto disfrazado de `.jpg` -> 400, sin cotización y fotos borradas**; **subida incompleta -> 400, sin cotización y fotos borradas**; 5 rutas, ruta ajena y `..` rechazadas; honeypot no guarda; sin sesión no se puede listar, descargar ni firmar; la limpieza de huérfanos respeta subidas recientes.
+- **Cotizaciones reales por la interfaz de `/cotizar` (live):** sin fotos `HO-CVB3` (sin patente -> sin fila de vehículo); 1 foto `HO-C98Y` (se probó antes archivo inválido: "No pudimos abrir esa foto", PDF: "Ese archivo no es una foto", imagen de 24 MP aceptada y comprimida, y quitar una foto antes de enviar); 4 fotos `HO-CDUG` (la interfaz limita a 4: "Ya tienes las 4 fotos" y no ofrece más; 6 archivos de golpe solo dejan entrar 4). Todas con éxito, referencia HO-C…, sin promesa de precio ni plazo. En Supabase: 3 cotizaciones `nueva`, 5 fotos que son JPEG reales de ~100 KB (la de 24 MP quedó en ~110 KB), cada ruta bajo su cotización, 0 archivos huérfanos.
+- **Admin (sesión de staff real):** las 3 cotizaciones aparecen con cliente, auto, descripción y servicio; miniaturas y detalle cargan las fotos; el visor las amplía (1280 px) con botones Anterior/Siguiente y flechas del teclado, y cierra; Llamar (`tel:`) y WhatsApp (`wa.me`) funcionan; **Nueva -> En revisión -> Respondida persiste tras recargar y en Supabase**.
+- **Privacidad:** todas las imágenes del Admin usan URLs firmadas (`/object/sign/...?token=`), de 60 minutos; sin token, con la ruta pública, con el token en otra ruta, y listando el bucket sin sesión, todo da 400; ninguna URL pública; la service role no aparece en la página.
+- **QA final:** lint OK; `tsc` OK (a veces falla de forma transitoria por copias "xxx 2.ts" de iCloud en `.next/types`; repetir); builds `off`, `demo`, `live` OK; la service role no está en `.next/static` ni `.next/server` y su nombre de variable/RPC no aparece en el navegador; la clave publicable aparece en 1 archivo (esperado). **`off`:** `/api/quotes`, `/api/quotes/uploads` y `/api/availability` dan 404 y `/agendar` y `/cotizar` muestran "Pronto podrás…". **`demo`:** `/cotizar` envía con foto y guarda solo en el navegador, con aviso DEMO y sin honeypot; las APIs dan 404. **Regresión G2/G3:** disponibilidad, validaciones y honeypot de reservas, y lectura del Admin con la consulta nueva, OK.
+
+### Datos TEST creados por G4 (NO limpiados; incluir en el SQL de limpieza antes de entregar a Diego y Cristóbal)
+- `quotes`: `HO-CVB3` (nueva), `HO-C98Y` (nueva), `HO-CDUG` (respondida; se usó para probar estados). `quote_photos`: 5 filas. Bucket `quote-photos`: 5 archivos bajo `quotes/<id>/`.
+- `customers`: "TEST Cotiz G4 A/B/C" (teléfonos 56955500301 a 56955500303). `vehicles`: `TSTC01`, `TSTC02`.
+- Quedan además los de G2 y G3 (ver arriba). Una sesión de prueba (B) del usuario staff quedó abierta en un proceso ya cerrado: su token de renovación solo existía en la memoria de ese proceso.
+
+## Mejora de acceso al Admin (sesión persistente y correo recordado)
+- **Sesión:** la cookie de Supabase dura 400 días (`@supabase/ssr`), el navegador la renueva solo y `src/proxy.ts` la renueva en cada visita a `/admin`; no hay expiración ni cierre automático propio. Revisar en Supabase (Authentication -> Sessions) que NO estén activados "Time-box user sessions" ni "Inactivity timeout".
+- **Correo recordado** (`src/lib/admin-memory.ts`): solo el último correo en `localStorage` (`ho-admin-last-email`), y solo cuando alguien YA entró como staff (lo guarda `AdminProvider`). Nunca tokens ni secretos. Recordarlo no concede acceso. Sin sesión, `AdminGate` muestra el campo prellenado con "Usar otro correo".
+- **Cerrar sesión** cierra solo ESTE dispositivo (`signOut({ scope: "local" })`; el valor por defecto de Supabase es global y cerraría también la app instalada) y conserva el correo recordado.
+- **`/auth/callback`** acepta tokens `email` y `magiclink` y registra (sin secretos) el código de error de Supabase.
+- **Limitación iPhone:** una app instalada en la pantalla de inicio tiene almacenamiento propio, separado de Safari. El enlace del correo abre Safari, así que la sesión no pasa a la app instalada: Diego y Cristóbal tendrían que ingresar una primera vez dentro de la app. El código de 6 dígitos (requiere poder editar la plantilla de Supabase, ver SETUP) lo resuelve. En Android con Chrome las cookies sí se comparten.
+- **Aprendizaje de pruebas:** en Supabase cada usuario tiene UN solo token de enlace vigente; generar un segundo enlace con `generateLink` invalida el primero. En pruebas hay que consumir cada enlace antes de generar el siguiente.
+- **Pruebas reales de la mejora (2026-10-04, navegador integrado con el callback real; 2 enlaces `generateLink`, A consumido antes de generar B):** entrar con el enlace lleva directo a "Hoy"; la cookie dura 400 días (`SameSite=Lax`, path `/`); `localStorage` solo contiene el correo (el hash coincide con el del staff) y ningún token; recargar sigue dentro; `/admin?source=pwa` (el `start_url` del manifiesto) entra directo; una pestaña nueva entra directo; **renovación:** con el token marcado como vencido en la cookie, recargar siguió dentro y el token se renovó solo (cambió y volvió a durar 60 min); **cerrar sesión:** vuelve al acceso, borra la cookie, conserva el correo y lo muestra prellenado con la pista "Último correo usado en este equipo"; **la cookie vieja restaurada ya no entra** (el servidor revocó esa sesión); "Usar otro correo" vacía el campo, le da el foco y conserva el correo en el equipo, y se puede escribir otro; sin sesión ninguna ruta `/admin` filtra datos; **la sesión B siguió viva tras cerrar la A** (el cierre es solo de ese dispositivo).
+
 ### Incidente de correo en G1 (aprendizajes)
 - Se llegó a HTTP 429 en `/auth/v1/otp`. El correo integrado de Supabase permite **2 correos por hora para todo el proyecto** (incluye invitaciones), solo a **miembros de la organización**, y 1 enlace por minuto por usuario. No sirve para producción.
 - **Antes de entregar a Diego y Cristóbal hay que configurar un SMTP propio** (Authentication → SMTP Settings; luego el tope inicial es 30 por hora, ajustable). Requiere decidir proveedor y remitente (idealmente del dominio homotors.cl). Decisión del Founder, pendiente.
@@ -109,19 +145,31 @@ Instaladas el 2026-10-04 con `npx skills add emilkowalski/skills -a claude-code 
 Seguridad: `anon` sin permisos; políticas solo `to authenticated` + `is_staff()`; `is_staff()` sin acceso de anon; `staff` de solo lectura por API. Doble reserva: índice único parcial + `capacity` fijada en 1 + trigger que impide reservar en horas/días bloqueados. Bloqueos: dos índices únicos parciales. Clientes: `phone` solo dígitos y único. Cotizaciones: marca/modelo/patente en la propia cotización. Fotos: trigger con bloqueo de fila (máx. 4), `storage_path` validado y único. Tracking: `token_hash` SHA-256 hex. Además: límites de largo, CHECK de email, índices en claves foráneas, `work_done`/`km` en `appointments`, `search_path` fijo, migración transaccional.
 Límites conocidos (no se resuelven en SQL): el índice único solo detecta mismo `slot_time` exacto; que la hora sea válida según reglas y anticipación lo valida el servidor. No hay registro de auditoría de cambios de estado. Un cliente no se puede borrar mientras tenga citas/cotizaciones. Una patente pertenece a un solo cliente (`unique(plate)`).
 
-## Decisión de diseño para una fase posterior: "H&O Visual / Immersive Pass" (registrada 2026-10-04)
-**NO se implementa durante G3 ni G4/G5.** Se hace cuando el backend operativo esté terminado. La landing pública actual (azul + dorado) es provisoria.
+## Fase posterior: "H&O Immersive" (experiencia 3D / motion). Corregida 2026-10-04
+**NO se implementa durante G4 ni G5.** Se hace cuando el backend operativo esté terminado y solo con aprobación explícita de una propuesta previa.
 
-- **La estética azul + dorado actual queda DESCARTADA para la versión final.**
-- **Nueva dirección:** predominantemente blanca, minimalista, premium, elegante, tecnológica y automotriz.
-- **Referencia visual aprobada por el Founder:** una landing blanca de alto contraste, con tipografía negra grande, fotografías automotrices protagonistas, mucho espacio negativo y componentes limpios.
-- **Paleta:** fondo blanco / warm white, negro o grafito, grises metálicos. **El color principal lo ponen las fotografías reales** del taller y de los autos, no la interfaz.
-- **Evitar:** estética genérica de taller, exceso de gradientes, azul corporativo dominante, dorado y look "gamer".
-- **Qué la hace llamativa e innovadora:** composición, fotografía, profundidad, movimiento y 3D sutil; no exceso de colores.
-- **Fotografías:** incorporar las fotografías reales de H&O que ya entregó el Founder. No sustituirlas por imágenes genéricas ni generadas con IA en la versión final cuando exista fotografía real adecuada.
-- **Explorar:** profundidad 3D, parallax, perspectiva, transiciones espaciales, cards con profundidad y microinteracciones premium.
-- **Restricciones:** el 3D debe ser **selectivo**, con excelente rendimiento en móvil, accesibilidad (respetar `prefers-reduced-motion`) y **claridad absoluta de Agendar y Cotizar** (nada debe competir con esas acciones).
-- **Alcance a decidir al planificarlo:** si el H&O Admin (hoy azul/dorado, pensado para uso rápido en el taller) adopta la nueva línea o se mantiene funcional, y la PWA (`theme_color`, íconos, `#020B12`). Los textos y la UX de los flujos Agendar/Cotizar no deberían cambiar solo por el rediseño.
+### Qué NO está aprobado (importante)
+- **La paleta de colores NO cambia por ahora.** Se conserva la paleta original actual de H&O (azul y dorado), junto con el logo y la identidad de marca. **No reemplazar azul/dorado y no documentar ninguna paleta nueva como decisión aprobada. Cualquier cambio cromático requiere la aprobación del dueño de H&O.**
+- Un posible giro hacia blanco / negro / grafito es **solo una idea sujeta a validación con el dueño de H&O**. Hasta nueva instrucción del Founder no se toma como dirección ni se implementa. Si más adelante se valida, se registra aquí como decisión nueva.
+
+### Qué SÍ está aprobado para la fase Immersive
+- Experiencia **3D** y **profundidad** (capas, perspectiva, CSS 3D).
+- **Motion premium**, **scroll choreography** y **microinteracciones**.
+- Composición más innovadora y **minimalista**, con una sensación sustancialmente más **premium**.
+- **Fotografía real de H&O** como protagonista; no sustituirla por imágenes genéricas ni generadas con IA cuando exista fotografía real adecuada. (El Founder ya entregó fotografías reales.)
+- Explorar CSS 3D, WebGL y Three.js **solo cuando aporten claramente más valor que una solución CSS/DOM** y mantengan buen rendimiento en móvil.
+- Usar activamente las skills instaladas de Emil Kowalski (`.claude/skills/`): `emil-design-eng`, `animate`, `animation-vocabulary`, `find-animation-opportunities`, `improve-animations`, `review-animations`, `mobile-native`, `break-ui` y, cuando sea útil, `prototype`.
+
+### Restricciones que siguen vigentes
+- El 3D debe ser **selectivo**, con excelente rendimiento móvil y accesibilidad (respetar `prefers-reduced-motion`), y con **claridad absoluta de Agendar y Cotizar** (nada debe competir con esas acciones).
+- No es "cambiar colores": es replantear la experiencia visual (composición, profundidad, movimiento), dentro de la identidad actual.
+- Los textos y la UX de los flujos Agendar/Cotizar no deberían cambiar solo por el rediseño. Si el H&O Admin adopta o no la nueva línea es una decisión pendiente.
+
+### Cómo se hará cuando llegue el momento (el Founder pidió este orden)
+1. Auditar la landing actual. 2. Estudiar las fotografías y assets reales disponibles. 3. Usar las skills de Emil Kowalski. 4. Proponer 2 o 3 direcciones/conceptos. 5. Definir los momentos 3D y de motion. 6. Estimar el impacto en rendimiento. 7. Presentar la propuesta. 8. **Esperar aprobación.** 9. Recién entonces implementar.
+
+### Auditoría de motion ya hecha (2026-10-04, `find-animation-opportunities`, solo lectura; nada implementado)
+5 oportunidades detectadas en la landing actual, para considerar en esa fase: (1) diálogo Llamar/WhatsApp `ContactChooser.tsx:47` como hoja inferior en móvil y modal con escala en escritorio; (2) menú móvil `Header.tsx:90`, solo entrada; (3) FAQ `Faq.tsx:44` con `::details-content` e `interpolate-size`; (4) cambio de auto en `PairShowcase.tsx:15`; (5) confirmación tras enviar el formulario `ServiceForm.tsx:42`. Descartadas por ya existir o por función: pista del Antes/Después, más reveals/parallax, hover/press, barra móvil y entrada del hero. Defecto aparte: los hovers de `.sweep` no están limitados a `(hover:hover) and (pointer:fine)`.
 
 ## Decisiones del Founder (vigentes)
 - G1 con Magic Link; OTP de 6 dígitos queda preparado (`AUTH_METHOD`) pero depende de poder editar la plantilla de Supabase.
@@ -132,8 +180,8 @@ Límites conocidos (no se resuelven en SQL): el índice único solo detecta mism
 
 ## Falta (orden recomendado)
 1. **Founder:** probar "Acceso denegado" con un segundo usuario fuera de `staff`; decidir SMTP propio; confirmar con H&O las reglas de agenda reales.
-2. **G4** cotizaciones públicas y fotos (siguiente, pendiente de aprobación): URL firmada de subida al bucket privado `quote-photos` (máx. 4 fotos, JPEG, 2 MB; el bucket ya lo impone); `POST /api/quotes` con validación y honeypot; habilitar `quoteEnabled` en live y las FAQ; en el Admin, firmar URLs de lectura de corta duración con la sesión del staff (la política `staff read quote photos` ya existe) y llenar `Quote.photos` en `mapQuote` (`src/lib/data/live-admin.ts`, hoy `[]`).
-3. **G5** rate limiting (probable migración `0004` con límites por teléfono/IP hasheada), hardening, QA end-to-end, `netlify build`, branch deploy con variables LIVE solo para ese contexto.
+2. **G4 (probada):** commitear (acceso, G4 y docs en commits separados) y pasar a G5.
+3. **G5** rate limiting (probable migración `0005` con límites por teléfono/IP hasheada), limpieza programada de fotos huérfanas, hardening, QA end-to-end, `netlify build`, branch deploy con variables LIVE solo para ese contexto.
 4. Datos reales pendientes de H&O: horarios y reglas de agenda reales, correos de Diego y Cristóbal, dirección, horario público, email.
 5. Después: notificaciones por email/push, tracking por enlace privado, WhatsApp Business Platform (opcional, con costo).
 
