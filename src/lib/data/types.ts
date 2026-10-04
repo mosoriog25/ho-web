@@ -22,6 +22,8 @@ export type AppointmentRequest = {
   date: string; // YYYY-MM-DD, hora de Chile
   time: string; // HH:MM, hora de Chile
   comment?: string;
+  /** Trampa para bots (honeypot): campo oculto que una persona nunca llena. Solo lo envía el cliente live. */
+  website?: string;
 };
 
 export type Appointment = AppointmentRequest & {
@@ -68,7 +70,7 @@ export type TimeBlock = {
 // Horas libres por día, ya filtradas por reglas, bloqueos, reservas y anticipación mínima.
 export type Availability = Record<string, string[]>;
 
-export type ApiErrorCode = "slot_taken" | "invalid" | "unavailable" | "unknown";
+export type ApiErrorCode = "slot_taken" | "invalid" | "unavailable" | "too_many" | "unknown";
 export class HoApiError extends Error {
   code: ApiErrorCode;
   constructor(code: ApiErrorCode, message: string) {
@@ -85,6 +87,8 @@ export class HoApiError extends Error {
  */
 export interface HoPublicApi {
   getAvailability(): Promise<Availability>;
+  /** Aviso opcional sobre las horas mostradas (live: "horarios de prueba, no confirmados por H&O"). */
+  getAvailabilityNotice?(): Promise<string | null>;
   requestAppointment(input: AppointmentRequest): Promise<{ code: string }>;
   requestQuote(input: QuoteRequest): Promise<{ code: string }>;
 }

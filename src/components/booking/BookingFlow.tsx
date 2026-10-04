@@ -9,6 +9,7 @@ import ContactChooser from "../ContactChooser";
 import { Field, Progress, StickyActions, ghostBtn, inputClass, primaryBtn } from "./ui";
 import { bookableServices, serviceById, type ServiceId } from "@/config/services";
 import { formatDateLong, formatDayShort } from "@/lib/chile-time";
+import { hoMode } from "@/config/booking";
 import { getPublicApi, HoApiError, type Availability } from "@/lib/data";
 import { useStepHistory } from "@/lib/step-history";
 import { formatPlate, isValidEmail, isValidPhone, isValidPlate, validateAppointmentRequest } from "@/lib/validation";
@@ -25,9 +26,10 @@ type Draft = {
   phone: string;
   email: string;
   comment: string;
+  website: string; // honeypot (live): campo oculto que solo llenan los bots
 };
 
-const empty: Draft = { brand: "", model: "", year: "", plate: "", name: "", phone: "", email: "", comment: "" };
+const empty: Draft = { brand: "", model: "", year: "", plate: "", name: "", phone: "", email: "", comment: "", website: "" };
 const TITLES = ["¿Qué necesitas?", "Cuéntanos de tu auto", "Elige día y hora", "Tus datos"];
 const DAYS_PER_PAGE = 6;
 
@@ -43,6 +45,7 @@ export default function BookingFlow() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [sending, setSending] = useState(false);
   const [fe, setFe] = useState<{ step: number | string; msg: string } | null>(null);
@@ -66,6 +69,7 @@ export default function BookingFlow() {
   const loadAvailability = useCallback(() => {
     if (!api) return;
     api.getAvailability().then(setAvailability, () => setLoadError(true));
+    api.getAvailabilityNotice?.().then(setNotice, () => setNotice(null));
   }, [api]);
 
   useEffect(() => {
@@ -109,6 +113,7 @@ export default function BookingFlow() {
       date: d.date,
       time: d.time,
       comment: d.comment.trim() || undefined,
+      ...(hoMode === "live" ? { website: d.website } : {}),
     };
     if (Object.keys(validateAppointmentRequest(req)).length) {
       setFormError("Revisa los datos e inténtalo de nuevo.");
@@ -125,7 +130,9 @@ export default function BookingFlow() {
         setD((p) => ({ ...p, time: undefined }));
         setFormError("Esa hora ya fue tomada. Elige otra, por favor.", 3);
         back(3);
-      } else if (err instanceof HoApiError && err.code === "unavailable") {
+      } else if (err instanceof HoApiError && err.code === "too_many") {
+        setFormError(err.message);
+      } else if (err instanceof HoApiError && err.code === "unavailable" && hoMode === "demo") {
         setFormError("No hay espacio para guardar esta prueba en el navegador. Borra los datos de prueba desde H&O Admin e inténtalo otra vez.");
       } else {
         setFormError("No pudimos enviar tu solicitud. Inténtalo otra vez o llámanos.");
@@ -251,6 +258,7 @@ export default function BookingFlow() {
       {step === 3 && (
         <div>
           <p className="mt-3 text-lg text-silver">Estas son las horas libres. Tú pides una y H&amp;O la confirma.</p>
+          {notice && <p role="note" className="mt-3 rounded-md border border-gold/40 bg-gold/10 px-4 py-2.5 text-base font-semibold text-gold-light">{notice}</p>}
           {formError && <p role="alert" className="mt-4 rounded-md border border-[#ff9b8f]/60 bg-[#ff9b8f]/10 p-4 text-base font-semibold text-[#ffb3a8]">{formError}</p>}
 
           {loadError && (
@@ -341,6 +349,13 @@ export default function BookingFlow() {
           </div>
 
           <div className="mt-6 grid gap-5">
+            {hoMode === "live" && (
+              // Honeypot: invisible y fuera del orden de tabulación. Una persona nunca lo llena; un bot sí.
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="b-website">No completar este campo</label>
+                <input id="b-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={d.website} onChange={(e) => set("website", e.target.value)} />
+              </div>
+            )}
             <Field id="b-name" label="Nombre" error={errors.name}>
               <input id="b-name" name="nombre" value={d.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" aria-invalid={!!errors.name} className={inputClass} />
             </Field>

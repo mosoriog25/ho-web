@@ -7,7 +7,7 @@ Rama de trabajo: `v1-operativa`. Línea base de producción: commit `4fe9f73` (`
 |---|---|
 | `off` | Reservas apagadas. La web se comporta como en producción hoy (WhatsApp/teléfono). **Valor por defecto en producción.** |
 | `demo` | Reservas y Admin con datos locales del navegador (localStorage), con aviso DEMO. Valor por defecto en `npm run dev`. |
-| `live` | Backend real (Supabase). G1 listo: acceso al Admin con Auth + `staff`. Datos y web pública, en G2 a G4. |
+| `live` | Backend real (Supabase). G1: acceso al Admin. G2: `/agendar` con disponibilidad y solicitudes reales. Admin con datos reales (G3) y cotizaciones con fotos (G4) pendientes. |
 
 Así, aunque esta rama se mezcle por error, la web pública no muestra reservas de prueba.
 
@@ -77,3 +77,10 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **Clientes Supabase:** `src/lib/supabase/{client,server,proxy,env}.ts`. El navegador solo usa la clave pública (anon/publishable); la service role (G2) vivirá solo en un módulo de servidor.
 - **`AUTH_METHOD`** en `AdminGate.tsx`: `"link"` hoy; `"code"` (6 dígitos) cuando la plantilla de Supabase incluya `{{ .Token }}`.
 - **Datos del Admin en live:** aún no conectados (G3). Nunca se lee `localStorage` en live.
+
+## Reservas y disponibilidad LIVE (Fase G2)
+- **El navegador público nunca habla con Supabase.** `live-api.ts` llama a `GET /api/availability` y `POST /api/appointments`; esas rutas usan la service role (`src/lib/supabase/service.ts`, `server-only`).
+- **Disponibilidad:** `loadLiveAvailability` lee `availability_rules`, `settings`, `time_blocks` y las reservas vigentes, y usa la misma función pura `computeAvailability` que el modo demo. Solo devuelve fechas y horas. Sin reglas/parámetros, la agenda queda cerrada.
+- **Doble reserva:** la API revisa la disponibilidad y luego llama a la función SQL `create_appointment_request`, que inserta cliente, vehículo y cita en una transacción; el índice único `appointments_one_active_per_slot` decide si dos personas envían a la vez. Un trigger impide reservar en horas bloqueadas.
+- **Datos no confiables:** el servidor valida forma, tipos y largos (`src/lib/server/appointments.ts` + `src/lib/validation.ts`), aplica honeypot y tope de 8 KB, y la base impone CHECK (teléfono solo dígitos, patente, largos). Un teléfono o patente ya conocidos no se sobrescriben.
+- **Aún no hay** límite de frecuencia por IP (G5), Admin con datos reales (G3) ni cotizaciones/fotos (G4).

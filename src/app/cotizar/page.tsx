@@ -5,7 +5,7 @@ import FlowShell from "@/components/booking/FlowShell";
 import QuoteFlow from "@/components/quote/QuoteFlow";
 import ContactChooser from "@/components/ContactChooser";
 import { primaryBtn } from "@/components/booking/ui";
-import { bookingEnabled } from "@/config/booking";
+import { quoteEnabled } from "@/config/booking";
 
 export const metadata: Metadata = {
   title: "Cotizar | H&O Servicio Automotriz",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function CotizarPage() {
   return (
     <FlowShell demoNote="MODO DEMO: tu cotización y tus fotos se guardan solo en este navegador y no llegan a H&O.">
-      {bookingEnabled ? (
+      {quoteEnabled ? (
         <Suspense fallback={<div className="h-96 animate-pulse rounded-md bg-ivory/5 motion-reduce:animate-none" aria-busy="true" aria-label="Cargando…" />}>
           <QuoteFlow />
         </Suspense>

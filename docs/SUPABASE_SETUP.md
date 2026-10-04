@@ -79,3 +79,10 @@ Requiere poder editar **Authentication → Email Templates → Magic link** (el 
 - Verificar en **Authentication → Sign In / Providers → Email** que **Email OTP Length** sea **6**.
 - Luego cambiar `AUTH_METHOD` a `"code"` en `src/components/admin/AdminGate.tsx`.
 - Los correos que "abren" los enlaces por adelantado (antivirus, algunos proveedores) los gastan; por eso el código es más confiable que el enlace.
+
+## 8. G2: reservas reales (migración 0003 y reglas TEST)
+Ejecutar en SQL Editor, en este orden, después de `0001` y `0002`:
+1. `supabase/migrations/0003_create_appointment.sql`: función que guarda cliente + vehículo + cita en una transacción (solo la service role puede ejecutarla).
+2. `supabase/test-data/g2_test_availability.sql`: reglas de agenda **TEST, no confirmadas por H&O** (lunes a viernes 09:00–18:00, bloques de 60 min, capacidad 1, mínimo 24 h, horizonte 30 días). Se reemplazan por las reales cuando H&O las confirme.
+
+Variable nueva (solo servidor): `SUPABASE_SERVICE_ROLE_KEY`. En Supabase: **Project Settings → API Keys → Secret keys** (`sb_secret_...`). Va en `.env.local` y **nunca** en una variable `NEXT_PUBLIC_*`, en git ni en el chat. No va en Netlify hasta que se autorice un branch deploy LIVE.

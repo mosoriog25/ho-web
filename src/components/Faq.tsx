@@ -1,6 +1,6 @@
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import Reveal from "./Reveal";
-import { bookingEnabled } from "@/config/booking";
+import { bookingEnabled, quoteEnabled } from "@/config/booking";
 import { business, contacts, telHref } from "@/config/business";
 import { MAX_QUOTE_PHOTOS } from "@/lib/validation";
 
@@ -32,7 +32,7 @@ function items(): Item[] {
 
 /** Las respuestas describen Agendar y Cotizar: solo se muestran cuando esas funciones están encendidas. */
 export default function Faq() {
-  if (!bookingEnabled) return null;
+  if (!bookingEnabled || !quoteEnabled) return null; // las respuestas describen ambas funciones
   return (
     <section id="faq" aria-labelledby="faq-t" className="bg-navy-900 py-16 sm:py-24">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[4fr_8fr] lg:gap-20">
