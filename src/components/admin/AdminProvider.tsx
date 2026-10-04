@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "@phosphor-icons/react";
+import { rememberAdminEmail } from "@/lib/admin-memory";
 
 export type AdminUser = string; // demo: "Diego" | "Cristóbal"; live: staff.display_name
 /** Solo en modo live: persona con sesión (viene de public.staff). */
@@ -46,6 +47,12 @@ export default function AdminProvider({ children, staff = null }: { children: Re
     }
     window.dispatchEvent(new Event("ho-user-change"));
   }, []);
+
+  // Solo se recuerda el correo de alguien que YA está validado como personal (así no se guardan errores de tipeo ni cuentas sin acceso).
+  const staffEmail = staff?.email;
+  useEffect(() => {
+    if (staffEmail) rememberAdminEmail(staffEmail);
+  }, [staffEmail]);
 
   const [t, setT] = useState<{ id: number; message: string; actions: ToastAction[] } | null>(null);
   const timer = useRef<number | undefined>(undefined);

@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Field, inputClass, primaryBtn, ghostBtn } from "../booking/ui";
+import { getRememberedAdminEmail, subscribeRememberedAdminEmail } from "@/lib/admin-memory";
 import { isValidEmail } from "@/lib/validation";
 
 // Pantalla de acceso a H&O Admin (solo modo live). Se muestra en cualquier ruta /admin cuando no hay sesión de personal.
@@ -34,7 +35,11 @@ function Frame({ children }: { children: React.ReactNode }) {
 export default function AdminGate({ access, email: deniedEmail }: Props) {
   const router = useRouter();
   const linkFailed = useSearchParams().get("acceso") === "enlace"; // el enlace del correo falló o venció
-  const [email, setEmail] = useState("");
+  // Último correo con el que se entró en este equipo (solo el correo; ningún secreto). null = el usuario aún no lo cambió.
+  const remembered = useSyncExternalStore(subscribeRememberedAdminEmail, getRememberedAdminEmail, () => "");
+  const [typed, setTyped] = useState<string | null>(null);
+  const email = typed ?? remembered;
+  const emailRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<"email" | "code">("email");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,7 +53,7 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
   const signOut = async () => {
     setBusy(true);
     try {
-      await createSupabaseBrowserClient().auth.signOut();
+      await createSupabaseBrowserClient().auth.signOut({ scope: "local" }); // solo este dispositivo
     } finally {
       router.refresh();
       setBusy(false);
@@ -94,7 +99,7 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
     if (err?.status === 429) return setError(`Se enviaron muchos correos seguidos. Espera un rato antes de pedir otro ${what}.`);
     if (err && (err.status === undefined || err.status >= 500)) return setError(`No pudimos enviar el ${what}. Revisa tu conexión e intenta de nuevo.`);
     // Respuesta idéntica exista o no el correo: no se revela quién tiene cuenta.
-    setEmail(clean);
+    setTyped(clean);
     setCode("");
     setStep("code");
   };
@@ -123,10 +128,13 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
         <form onSubmit={sendCode} noValidate className="mt-6 flex flex-col gap-5">
           <p className="text-center text-lg text-silver">{AUTH_METHOD === "link" ? "Escribe tu correo y te enviamos un enlace para entrar." : "Escribe tu correo y te enviamos un código para entrar."}</p>
           {linkFailed && <p role="alert" className="text-center text-base font-semibold text-[#ffb3a8]">Ese enlace ya no sirve. Pide uno nuevo y ábrelo en este mismo equipo.</p>}
-          <Field id="admin-email" label="Tu correo" error={error}>
-            <input id="admin-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "admin-email-error" : undefined} className={inputClass} />
+          <Field id="admin-email" label="Tu correo" hint={remembered && typed === null ? "Último correo usado en este equipo." : undefined} error={error}>
+            <input id="admin-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required ref={emailRef} value={email} onChange={(e) => setTyped(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "admin-email-error" : undefined} className={inputClass} />
           </Field>
           <button type="submit" disabled={busy} className={primaryBtn}>{busy ? "Enviando…" : AUTH_METHOD === "link" ? "Enviar enlace de acceso" : "Enviar código"}</button>
+          {remembered && typed === null && (
+            <button type="button" disabled={busy} onClick={() => { setTyped(""); setError(""); emailRef.current?.focus(); }} className={`${ghostBtn} self-center`}>Usar otro correo</button>
+          )}
         </form>
       ) : AUTH_METHOD === "link" ? (
         <div className="mt-6 flex flex-col gap-5">
@@ -136,7 +144,7 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
           <p className="text-center text-sm text-silver">Revisa también la carpeta de spam. El enlace sirve una sola vez.</p>
           <div className="flex flex-col items-center gap-1">
             <button type="button" disabled={busy} onClick={() => void sendCode()} className={ghostBtn}>Enviar otro enlace</button>
-            <button type="button" disabled={busy} onClick={() => { setStep("email"); setError(""); }} className={ghostBtn}>Usar otro correo</button>
+            <button type="button" disabled={busy} onClick={() => { setTyped(""); setStep("email"); setError(""); }} className={ghostBtn}>Usar otro correo</button>
           </div>
           {error && <p role="alert" className="text-center text-base font-semibold text-[#ffb3a8]">{error}</p>}
         </div>
@@ -148,7 +156,7 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
           </Field>
           <button type="submit" disabled={busy || code.length !== CODE_LENGTH} className={primaryBtn}>{busy ? "Entrando…" : "Entrar"}</button>
           <div className="flex flex-col items-center gap-1">
-            <button type="button" disabled={busy} onClick={() => { setStep("email"); setError(""); }} className={ghostBtn}>Usar otro correo</button>
+            <button type="button" disabled={busy} onClick={() => { setTyped(""); setStep("email"); setError(""); }} className={ghostBtn}>Usar otro correo</button>
             <button type="button" disabled={busy} onClick={() => void sendCode()} className={ghostBtn}>Enviar un código nuevo</button>
           </div>
           <p className="text-center text-sm text-silver">También puedes tocar el botón del correo si lo abres en este mismo equipo.</p>

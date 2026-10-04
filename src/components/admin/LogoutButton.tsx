@@ -17,7 +17,8 @@ export default function LogoutButton({ className }: { className: string }) {
       onClick={async () => {
         setBusy(true);
         try {
-          await createSupabaseBrowserClient().auth.signOut();
+          // scope "local": cierra la sesión de ESTE dispositivo (la de otros equipos o de la app instalada sigue abierta).
+          await createSupabaseBrowserClient().auth.signOut({ scope: "local" });
         } finally {
           router.refresh();
           setBusy(false);

@@ -16,10 +16,15 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
 
   let ok = false;
-  if (supabase && tokenHash && type === "email") {
-    ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType })).error;
+  // Supabase emite el enlace del correo como "email" (OTP) o "magiclink" según la plantilla; ambos son un acceso por correo.
+  if (supabase && tokenHash && (type === "email" || type === "magiclink")) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
+    ok = !error;
+    if (error) console.error("[auth/callback] verifyOtp", error.status ?? "", error.code ?? "", error.message); // sin tokens
   } else if (supabase && code) {
-    ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    ok = !error;
+    if (error) console.error("[auth/callback] exchangeCode", error.status ?? "", error.code ?? "", error.message);
   }
   return NextResponse.redirect(`${origin}/admin${ok ? "" : "?acceso=enlace"}`, { status: 303 });
 }
