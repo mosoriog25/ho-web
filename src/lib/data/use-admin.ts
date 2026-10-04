@@ -1,32 +1,49 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { hoMode } from "@/config/booking";
+import { bookingRules, hoMode } from "@/config/booking";
 import { buildCustomers } from "../customers";
 import { demoAdminApi } from "./demo-admin";
 import { emptyStore, readStore, snapshotRaw, subscribeStore } from "./demo-store";
-import { HoApiError, type HoAdminApi } from "./types";
+import { getAdminState, liveAdminApi, refreshAdminData, SERVER_STATE, subscribeAdmin, type AdminRules } from "./live-admin";
+import type { HoAdminApi } from "./types";
 
 /**
- * Datos del Admin. Hoy: demo (localStorage, reactivo). En producción este hook leerá de
- * Supabase; las pantallas solo dependen de lo que devuelve.
+ * Datos del Admin. Las pantallas solo dependen de lo que devuelve este hook.
+ *  demo: localStorage (reactivo).
+ *  live: Supabase con la sesión del personal (RLS), lectura compartida + refresco al volver a la pestaña y cada 30 s.
+ *        Nunca se lee localStorage en live.
  */
-const live = hoMode === "live";
-const noSubscribe = () => () => {};
+const demoRules: AdminRules = bookingRules;
 
-export function useAdminData() {
-  // En live NUNCA se lee localStorage: nada del Admin real depende de este navegador (G3 conecta Supabase).
-  const raw = useSyncExternalStore(live ? noSubscribe : subscribeStore, live ? () => "" : snapshotRaw, () => null);
+function useDemoAdminData() {
+  const raw = useSyncExternalStore(subscribeStore, snapshotRaw, () => null);
   return useMemo(() => {
     const ready = raw !== null;
-    const store = ready && !live ? readStore() : emptyStore();
-    return { ready, ...store, customers: buildCustomers(store.appointments, store.quotes) };
+    const store = ready ? readStore() : emptyStore();
+    return { ready, error: false, testRules: false, rules: demoRules, refresh: async () => {}, ...store, customers: buildCustomers(store.appointments, store.quotes) };
   }, [raw]);
 }
 
-const notConnected = async () => {
-  throw new HoApiError("unavailable", "El Admin todavía no está conectado a los datos reales.");
-};
-export const adminApi: HoAdminApi = live
-  ? { setAppointmentStatus: notConnected, completeAppointment: notConnected, rescheduleAppointment: notConnected, blockSlot: notConnected, unblock: notConnected, setQuoteStatus: notConnected }
-  : demoAdminApi;
+function useLiveAdminData() {
+  const s = useSyncExternalStore(subscribeAdmin, getAdminState, () => SERVER_STATE);
+  return useMemo(() => {
+    const store = s.data ?? { ...emptyStore(), rules: demoRules, testRules: false };
+    return {
+      ready: s.ready,
+      error: s.error,
+      testRules: store.testRules,
+      rules: store.rules,
+      refresh: refreshAdminData,
+      appointments: store.appointments,
+      blocks: store.blocks,
+      quotes: store.quotes,
+      customers: buildCustomers(store.appointments, store.quotes),
+    };
+  }, [s]);
+}
+
+// hoMode es una constante de compilación: la elección no cambia entre renders.
+export const useAdminData = hoMode === "live" ? useLiveAdminData : useDemoAdminData;
+
+export const adminApi: HoAdminApi = hoMode === "live" ? liveAdminApi : demoAdminApi;

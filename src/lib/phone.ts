@@ -17,3 +17,10 @@ export const customerWhatsAppUrl = (phone: string, text?: string) =>
 
 /** Clave estable de cliente (por ahora, su teléfono normalizado). */
 export const customerKey = (phone: string) => toWhatsAppNumber(phone);
+
+/** Teléfono guardado como dígitos (56912345678) -> "+56 9 1234 5678" para mostrarlo en el Admin. */
+export function formatPhoneDisplay(digits: string): string {
+  const d = digits.replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("56")) return `+56 ${d[2]} ${d.slice(3, 7)} ${d.slice(7)}`;
+  return d ? `+${d}` : digits;
+}

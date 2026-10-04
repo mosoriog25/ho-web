@@ -83,10 +83,19 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </header>
 
         {live ? (
-          // Aviso temporal de la etapa G1 (acceso). Se retira cuando G3 conecte los datos reales.
-          <p role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-gold-light">
-            Conexión segura activa. Las reservas y cotizaciones reales se conectan en la siguiente etapa.
-          </p>
+          <>
+            {data.error && (
+              <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 border-b border-[#ff9b8f]/50 bg-[#ff9b8f]/10 px-4 py-2 text-center text-sm font-semibold text-[#ffb3a8]">
+                No pudimos actualizar los datos.
+                <button type="button" onClick={() => void data.refresh()} className="press min-h-10 px-2 font-bold underline underline-offset-4">Reintentar</button>
+              </div>
+            )}
+            {data.testRules && (
+              <p role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-gold-light">
+                Agenda de prueba: las reglas de horario son TEST y no están confirmadas por H&amp;O.
+              </p>
+            )}
+          </>
         ) : (
           <p role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-gold-light">
             MODO DEMO: datos de prueba, solo en este navegador.

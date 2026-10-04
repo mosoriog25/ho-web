@@ -13,8 +13,12 @@ export default function QuoteActions({ q }: { q: Quote }) {
   const { toast } = useAdmin();
   const move = async (to: QuoteStatus, msg: string) => {
     const prev = q.status;
-    await adminApi.setQuoteStatus(q.id, to);
-    toast(msg, [{ label: "Deshacer", onClick: () => void adminApi.setQuoteStatus(q.id, prev) }]);
+    try {
+      await adminApi.setQuoteStatus(q.id, to);
+    } catch {
+      return toast("No se pudo guardar. Revisa tu conexión e intenta de nuevo.");
+    }
+    toast(msg, [{ label: "Deshacer", onClick: () => void adminApi.setQuoteStatus(q.id, prev).catch(() => toast("No se pudo deshacer.")) }]);
   };
   return (
     <div className="flex flex-col gap-3">

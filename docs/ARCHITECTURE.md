@@ -7,7 +7,7 @@ Rama de trabajo: `v1-operativa`. Línea base de producción: commit `4fe9f73` (`
 |---|---|
 | `off` | Reservas apagadas. La web se comporta como en producción hoy (WhatsApp/teléfono). **Valor por defecto en producción.** |
 | `demo` | Reservas y Admin con datos locales del navegador (localStorage), con aviso DEMO. Valor por defecto en `npm run dev`. |
-| `live` | Backend real (Supabase). G1: acceso al Admin. G2: `/agendar` con disponibilidad y solicitudes reales. Admin con datos reales (G3) y cotizaciones con fotos (G4) pendientes. |
+| `live` | Backend real (Supabase). G1: acceso al Admin. G2: `/agendar` con disponibilidad y solicitudes reales. G3: Admin con datos reales. Cotizaciones públicas con fotos (G4) pendientes. |
 
 Así, aunque esta rama se mezcle por error, la web pública no muestra reservas de prueba.
 
@@ -84,3 +84,9 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **Doble reserva:** la API revisa la disponibilidad y luego llama a la función SQL `create_appointment_request`, que inserta cliente, vehículo y cita en una transacción; el índice único `appointments_one_active_per_slot` decide si dos personas envían a la vez. Un trigger impide reservar en horas bloqueadas.
 - **Datos no confiables:** el servidor valida forma, tipos y largos (`src/lib/server/appointments.ts` + `src/lib/validation.ts`), aplica honeypot y tope de 8 KB, y la base impone CHECK (teléfono solo dígitos, patente, largos). Un teléfono o patente ya conocidos no se sobrescriben.
 - **Aún no hay** límite de frecuencia por IP (G5), Admin con datos reales (G3) ni cotizaciones/fotos (G4).
+
+## Admin con datos reales (Fase G3)
+- **Quién manda es RLS.** El Admin lee y escribe desde el navegador con la sesión del staff (clave anon + JWT). No hay service role en el navegador. Las pantallas siguen dependiendo solo de `useAdminData()` y `adminApi` (`src/lib/data/use-admin.ts`); en live se conectan a `live-admin.ts`, en demo a localStorage.
+- **Lectura compartida y refresco:** una sola consulta (reservas con cliente y vehículo, bloqueos, cotizaciones, reglas) alimenta todas las pantallas; se refresca al volver a la pestaña y cada 30 s.
+- **Reglas de agenda:** el Admin usa las reglas de la base (no las de `src/config/booking.ts`, que son solo demo) para dibujar la agenda y validar "Cambiar hora".
+- **Doble reserva y bloqueos en el Admin:** la validación del cliente da mensajes claros, pero el índice único y el trigger de horas bloqueadas de la base son la última barrera (probado).

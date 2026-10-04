@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, CalendarBlank, CheckCircle, Phone, WhatsappLogo, XCircle } from "@phosphor-icons/react";
 import { Sheet, StatusChip, btnDanger, btnOutline, btnPrimary, cleanName } from "./ui";
 import { useAppointmentActions } from "./useActions";
-import { bookingRules } from "@/config/booking";
+import { bookingRules } from "@/config/booking"; // solo la zona horaria; las reglas vienen de useAdminData
 import { serviceById } from "@/config/services";
 import { formatDateLong, formatDayShort, nowInZone } from "@/lib/chile-time";
 import { computeAvailability } from "@/lib/availability";
@@ -107,7 +107,7 @@ export default function AppointmentDetail() {
       {!closed && <Link href={`/admin/clientes/${encodeURIComponent(customerId(a))}`} className="flex min-h-12 items-center justify-center text-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>}
 
       <CancelSheet a={a} open={sheet === "cancel"} onClose={() => setSheet(null)} onDone={() => { setSheet(null); void actions.cancel(a); }} />
-      <TimeSheet a={a} open={sheet === "time"} onClose={() => setSheet(null)} onPick={async (d, t) => { await actions.reschedule(a, d, t); setSheet(null); }} appointments={data.appointments} blocks={data.blocks} />
+      <TimeSheet a={a} open={sheet === "time"} onClose={() => setSheet(null)} onPick={async (d, t) => { await actions.reschedule(a, d, t); setSheet(null); }} appointments={data.appointments} blocks={data.blocks} rules={data.rules} />
       <DoneSheet a={a} open={sheet === "done"} onClose={() => setSheet(null)} onDone={async (info) => { setSheet(null); await actions.complete(a, info); }} />
     </div>
   );
@@ -137,14 +137,14 @@ function CancelSheet({ a, open, onClose, onDone }: { a: Appointment; open: boole
   );
 }
 
-function TimeSheet({ a, open, onClose, onPick, appointments, blocks }: { a: Appointment; open: boolean; onClose: () => void; onPick: (d: string, t: string) => Promise<void>; appointments: Appointment[]; blocks: import("@/lib/data/types").TimeBlock[] }) {
+function TimeSheet({ a, open, onClose, onPick, appointments, blocks, rules }: { rules: import("@/lib/data/live-admin").AdminRules; a: Appointment; open: boolean; onClose: () => void; onPick: (d: string, t: string) => Promise<void>; appointments: Appointment[]; blocks: import("@/lib/data/types").TimeBlock[] }) {
   const [date, setDate] = useState<string | undefined>();
   const [time, setTime] = useState<string | undefined>();
   const [page, setPage] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const av = useMemo(
-    () => (open ? computeAvailability({ rules: { ...bookingRules, minAdvanceHours: 0 }, blocks, appointments: appointments.filter((x) => x.id !== a.id), now: nowInZone(bookingRules.timezone) }) : {}),
-    [open, blocks, appointments, a.id],
+    () => (open ? computeAvailability({ rules: { ...rules, minAdvanceHours: 0 }, blocks, appointments: appointments.filter((x) => x.id !== a.id), now: nowInZone(bookingRules.timezone) }) : {}),
+    [open, blocks, appointments, a.id, rules],
   );
   const days = Object.keys(av).sort();
   const active = date && days.includes(date) ? date : days[0];
@@ -186,7 +186,7 @@ function TimeSheet({ a, open, onClose, onPick, appointments, blocks }: { a: Appo
             </>
           )}
           {err && <p role="alert" className="mt-3 text-base font-semibold text-[#ffb3a8]">{err}</p>}
-          <button type="button" disabled={!active || !time} className={btnPrimary + " mt-5"} onClick={async () => { try { await onPick(active!, time!); } catch (e) { setErr(e instanceof HoApiError ? "Esa hora ya no está libre. Elige otra." : "No se pudo cambiar la hora."); } }}>Cambiar a esta hora</button>
+          <button type="button" disabled={!active || !time} className={btnPrimary + " mt-5"} onClick={async () => { try { await onPick(active!, time!); } catch (e) { setErr(e instanceof HoApiError && e.code === "slot_taken" ? "Esa hora ya no está libre. Elige otra." : "No se pudo cambiar la hora. Revisa tu conexión e intenta de nuevo."); } }}>Cambiar a esta hora</button>
         </>
       )}
     </Sheet>

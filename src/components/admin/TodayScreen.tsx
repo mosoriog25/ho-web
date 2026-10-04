@@ -21,7 +21,7 @@ export default function TodayScreen() {
   const now = nowInZone(bookingRules.timezone);
   const pending = data.appointments.filter((a) => a.status === "pendiente").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const today = data.appointments.filter((a) => a.date === now.date && a.status !== "pendiente" && a.status !== "cancelada").sort((a, b) => a.time.localeCompare(b.time));
-  const next = today.find((a) => a.status !== "completada" && parseHHMM(a.time) + bookingRules.slotMinutes > parseHHMM(now.time));
+  const next = today.find((a) => a.status !== "completada" && parseHHMM(a.time) + data.rules.slotMinutes > parseHHMM(now.time));
   const tomorrow = addDays(now.date, 1);
   const tomorrowCount = data.appointments.filter((a) => a.date === tomorrow && (a.status === "confirmada" || a.status === "en_servicio")).length;
   const newQuotes = data.quotes.filter((q) => q.status === "nueva").length;

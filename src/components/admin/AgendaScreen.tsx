@@ -23,14 +23,22 @@ export default function AgendaScreen() {
 
   const week = Array.from({ length: 7 }, (_, i) => addDays(date, i + 1 - isoWeekday(date)));
   const count = (d: string) => data.appointments.filter((a) => a.date === d && a.status !== "cancelada").length;
-  const sched = computeDaySchedule({ rules: bookingRules, blocks: data.blocks, appointments: data.appointments, date });
+  const sched = computeDaySchedule({ rules: data.rules, blocks: data.blocks, appointments: data.appointments, date });
 
   const block = async (time: string | null) => {
-    await adminApi.blockSlot(date, time);
+    try {
+      await adminApi.blockSlot(date, time);
+    } catch {
+      return toast("No se pudo bloquear. Revisa tu conexión e intenta de nuevo.");
+    }
     toast(time ? `${time} bloqueada` : "Día bloqueado");
   };
   const unblock = async (id: string, label: string) => {
-    await adminApi.unblock(id);
+    try {
+      await adminApi.unblock(id);
+    } catch {
+      return toast("No se pudo desbloquear. Revisa tu conexión e intenta de nuevo.");
+    }
     toast(`${label} desbloqueada`);
   };
 
