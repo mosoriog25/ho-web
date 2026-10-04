@@ -2,6 +2,7 @@ import { bookingRules } from "@/config/booking";
 import { computeAvailability } from "../availability";
 import { nowInZone } from "../chile-time";
 import { normalizePlate, validateAppointmentRequest } from "../validation";
+import { readStore, updateStore } from "./demo-store";
 import { HoApiError, type Appointment, type AppointmentRequest, type HoPublicApi, type TimeBlock } from "./types";
 
 // ============================================================================
@@ -9,29 +10,7 @@ import { HoApiError, type Appointment, type AppointmentRequest, type HoPublicApi
 // y NO llegan a Diego ni Cristóbal. Se reemplazan por Supabase en producción.
 // ============================================================================
 
-const KEY = "ho-demo-v1";
-
-type Store = { appointments: Appointment[]; blocks: TimeBlock[] };
-
-function read(): Store {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Store;
-  } catch {
-    /* almacenamiento no disponible (modo privado, etc.) */
-  }
-  return { appointments: [], blocks: [] };
-}
-
-function write(s: Store) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* sin persistencia: la demo sigue funcionando en memoria de esta visita */
-  }
-}
-
-function newCode(existing: Set<string>): string {
+export function newCode(existing: Set<string>): string {
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sin letras/números confusos
   for (let i = 0; i < 20; i++) {
     let c = "HO-";
@@ -43,7 +22,7 @@ function newCode(existing: Set<string>): string {
 
 export const demoApi: HoPublicApi = {
   async getAvailability() {
-    const s = read();
+    const s = readStore();
     return computeAvailability({
       rules: bookingRules,
       blocks: s.blocks,
@@ -56,7 +35,7 @@ export const demoApi: HoPublicApi = {
     const errors = validateAppointmentRequest(input);
     if (Object.keys(errors).length) throw new HoApiError("invalid", "Revisa los datos.");
 
-    const s = read();
+    const s = readStore();
     // Se vuelve a calcular al enviar: otra persona pudo tomar la hora mientras tanto.
     const av = computeAvailability({
       rules: bookingRules,
@@ -77,7 +56,7 @@ export const demoApi: HoPublicApi = {
       createdAt: new Date().toISOString(),
       isDemo: true,
     };
-    write({ ...s, appointments: [...s.appointments, appt] });
+    updateStore((st) => ({ ...st, appointments: [...st.appointments, appt] }));
     return { code: appt.code };
   },
 };

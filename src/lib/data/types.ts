@@ -29,6 +29,23 @@ export type Appointment = AppointmentRequest & {
   code: string; // referencia corta para el cliente, ej. HO-7K2M
   status: AppointmentStatus;
   createdAt: string; // ISO
+  workDone?: string; // al terminar el trabajo (historial del vehículo)
+  km?: number; // kilometraje informado al terminar
+  isDemo?: boolean;
+};
+
+export type QuoteStatus = "nueva" | "en_revision" | "respondida";
+
+export type Quote = {
+  id: string;
+  code: string;
+  status: QuoteStatus;
+  serviceId: ServiceId;
+  customer: CustomerInput;
+  vehicle?: Partial<Vehicle>;
+  description: string;
+  photos: string[]; // URLs firmadas (en producción, bucket privado). Vacío en demo.
+  createdAt: string;
   isDemo?: boolean;
 };
 
@@ -60,4 +77,28 @@ export class HoApiError extends Error {
 export interface HoPublicApi {
   getAvailability(): Promise<Availability>;
   requestAppointment(input: AppointmentRequest): Promise<{ code: string }>;
+}
+
+export type DaySlotRow = {
+  time: string;
+  state: "free" | "blocked" | "booked";
+  appointment?: Appointment;
+  block?: TimeBlock;
+};
+
+export type DaySchedule = {
+  date: string;
+  closed: boolean; // sin reglas de atención ese día
+  dayBlock?: TimeBlock; // día completo bloqueado
+  rows: DaySlotRow[];
+};
+
+/** Contrato de datos del ADMIN. Hoy: demo (localStorage). Mañana: Supabase con sesión de personal. */
+export interface HoAdminApi {
+  setAppointmentStatus(id: string, status: AppointmentStatus): Promise<void>;
+  completeAppointment(id: string, info: { workDone?: string; km?: number }): Promise<void>;
+  rescheduleAppointment(id: string, date: string, time: string): Promise<void>;
+  blockSlot(date: string, time: string | null): Promise<void>;
+  unblock(id: string): Promise<void>;
+  setQuoteStatus(id: string, status: QuoteStatus): Promise<void>;
 }

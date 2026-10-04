@@ -1,0 +1,86 @@
+import { bookingRules } from "@/config/booking";
+import { computeAvailability } from "../availability";
+import { addDays, nowInZone } from "../chile-time";
+import { newCode } from "./demo-api";
+import { readStore, updateStore, writeStore, type Store } from "./demo-store";
+import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus } from "./types";
+
+// ============================================================================
+// ADMIN EN MODO DEMO. Todo vive en este navegador; nada de esto es real.
+// ============================================================================
+
+export const demoAdminApi: HoAdminApi = {
+  async setAppointmentStatus(id, status: AppointmentStatus) {
+    updateStore((s) => ({ ...s, appointments: s.appointments.map((a) => (a.id === id ? { ...a, status } : a)) }));
+  },
+
+  async completeAppointment(id, info) {
+    updateStore((s) => ({
+      ...s,
+      appointments: s.appointments.map((a) => (a.id === id ? { ...a, status: "completada", workDone: info.workDone || undefined, km: info.km || undefined } : a)),
+    }));
+  },
+
+  async rescheduleAppointment(id, date, time) {
+    const s = readStore();
+    const others = s.appointments.filter((a) => a.id !== id);
+    // Desde el Admin no aplica la anticipación mínima: H&O puede mover una hora para hoy mismo.
+    const av = computeAvailability({
+      rules: { ...bookingRules, minAdvanceHours: 0 },
+      blocks: s.blocks,
+      appointments: others,
+      now: nowInZone(bookingRules.timezone),
+    });
+    if (!av[date]?.includes(time)) throw new HoApiError("slot_taken", "Esa hora no está libre.");
+    updateStore((st) => ({ ...st, appointments: st.appointments.map((a) => (a.id === id ? { ...a, date, time } : a)) }));
+  },
+
+  async blockSlot(date, time) {
+    updateStore((s) => {
+      if (s.blocks.some((b) => b.date === date && b.time === time)) return s;
+      return { ...s, blocks: [...s.blocks, { id: crypto.randomUUID(), date, time }] };
+    });
+  },
+
+  async unblock(id) {
+    updateStore((s) => ({ ...s, blocks: s.blocks.filter((b) => b.id !== id) }));
+  },
+
+  async setQuoteStatus(id, status: QuoteStatus) {
+    updateStore((s) => ({ ...s, quotes: s.quotes.map((q) => (q.id === id ? { ...q, status } : q)) }));
+  },
+};
+
+export function clearDemoData() {
+  writeStore({ appointments: [], blocks: [], quotes: [] });
+}
+
+/** Datos de ejemplo claramente inventados, relativos a hoy, para probar el Admin. */
+export function loadDemoExamples() {
+  const now = nowInZone(bookingRules.timezone);
+  const s: Store = readStore();
+  const codes = new Set<string>();
+  const mk = (p: Omit<Appointment, "id" | "code" | "createdAt" | "isDemo">): Appointment => {
+    const code = newCode(codes);
+    codes.add(code);
+    return { ...p, id: crypto.randomUUID(), code, createdAt: new Date().toISOString(), isDemo: true };
+  };
+  const day = (n: number) => addDays(now.date, n);
+  // Se usan días con atención según las reglas demo (lunes a viernes); si hoy es fin de semana, igual se ven en la agenda.
+  const appts: Appointment[] = [
+    mk({ serviceId: "mantencion", vehicle: { plate: "DEMO11", brand: "Toyota", model: "Hilux", year: 2019 }, customer: { name: "Juan Pérez (demo)", phone: "+56 9 1111 0001" }, date: now.date, time: "09:00", comment: "Cambio de aceite y revisión general.", status: "confirmada" }),
+    mk({ serviceId: "reparaciones", vehicle: { plate: "DEMO22", brand: "Mazda", model: "BT-50", year: 2017 }, customer: { name: "Carlos Soto (demo)", phone: "+56 9 1111 0002" }, date: now.date, time: "11:00", comment: "Suena algo adelante cuando freno.", status: "en_servicio" }),
+    mk({ serviceId: "revision-tecnica", vehicle: { plate: "DEMO33", brand: "Suzuki", model: "Grand Vitara" }, customer: { name: "Marta Rojas (demo)", phone: "+56 9 1111 0003" }, date: now.date, time: "15:00", status: "confirmada" }),
+    mk({ serviceId: "lavado", vehicle: { plate: "DEMO44", brand: "Hyundai", model: "Accent", year: 2016 }, customer: { name: "Pedro Díaz (demo)", phone: "+56 9 1111 0004" }, date: day(1), time: "10:00", status: "pendiente", comment: "" }),
+    mk({ serviceId: "mantencion", vehicle: { plate: "DEMO55", brand: "Ford", model: "Ranger", year: 2020 }, customer: { name: "Ana Torres (demo)", phone: "+56 9 1111 0005", email: "ana.demo@example.com" }, date: day(1), time: "12:00", status: "pendiente", comment: "Me aparece una luz en el tablero." }),
+    mk({ serviceId: "mantencion", vehicle: { plate: "DEMO11", brand: "Toyota", model: "Hilux", year: 2019 }, customer: { name: "Juan Pérez (demo)", phone: "+56 9 1111 0001" }, date: day(-60), time: "10:00", status: "completada", workDone: "Cambio de aceite y filtros. Revisión de frenos.", km: 74200 }),
+    mk({ serviceId: "reparaciones", vehicle: { plate: "DEMO33", brand: "Suzuki", model: "Grand Vitara" }, customer: { name: "Marta Rojas (demo)", phone: "+56 9 1111 0003" }, date: day(-20), time: "16:00", status: "completada", workDone: "Cambio de pastillas de freno delanteras.", km: 112500 }),
+  ];
+  const quotes: Quote[] = [
+    { id: crypto.randomUUID(), code: "HO-Q001", status: "nueva", serviceId: "carroceria-pintura", customer: { name: "Luis Vega (demo)", phone: "+56 9 1111 0006" }, vehicle: { plate: "DEMO66", brand: "Chevrolet", model: "Aveo" }, description: "Se me soltó la pintura del portón y tiene un golpe en la esquina trasera.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
+    { id: crypto.randomUUID(), code: "HO-Q002", status: "nueva", serviceId: "consignacion", customer: { name: "Rosa Muñoz (demo)", phone: "+56 9 1111 0007" }, vehicle: { plate: "DEMO77", brand: "Kia", model: "Rio" }, description: "Quiero vender mi auto y no sé por dónde partir.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
+    { id: crypto.randomUUID(), code: "HO-Q003", status: "en_revision", serviceId: "reparaciones", customer: { name: "Diego Mena (demo)", phone: "+56 9 1111 0008" }, description: "Pierde líquido debajo del auto cuando lo estaciono.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
+    { id: crypto.randomUUID(), code: "HO-Q004", status: "respondida", serviceId: "carroceria-pintura", customer: { name: "Elena Pizarro (demo)", phone: "+56 9 1111 0009" }, vehicle: { plate: "DEMO88", brand: "Volkswagen", model: "Gol" }, description: "Choque en el costado frontal derecho.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
+  ];
+  writeStore({ ...s, appointments: [...s.appointments, ...appts], quotes: [...s.quotes, ...quotes] });
+}
