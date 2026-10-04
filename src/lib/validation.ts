@@ -1,5 +1,5 @@
 import { serviceById } from "@/config/services";
-import type { AppointmentRequest } from "./data/types";
+import type { AppointmentRequest, QuoteRequest } from "./data/types";
 
 // Validación compartida: la usa el formulario (UX) y la usará el servidor (seguridad real).
 
@@ -34,5 +34,23 @@ export function validateAppointmentRequest(r: AppointmentRequest): FieldErrors {
   if (!isValidPhone(r.customer.phone)) e.phone = "Escribe un teléfono válido.";
   if (r.customer.email && !isValidEmail(r.customer.email)) e.email = "Revisa el correo.";
   if ((r.comment ?? "").length > 500) e.comment = "El comentario es muy largo (máximo 500 letras).";
+  return e;
+}
+
+export const MAX_QUOTE_PHOTOS = 4;
+export const MAX_QUOTE_DESCRIPTION = 1500;
+
+export function validateQuoteRequest(r: QuoteRequest): FieldErrors {
+  const e: FieldErrors = {};
+  const svc = serviceById(r.serviceId);
+  if (!svc || !svc.quotable) e.serviceId = "Elige qué quieres cotizar.";
+  if (r.description.trim().length < 5) e.description = "Cuéntanos con unas palabras qué necesitas.";
+  if (r.description.length > MAX_QUOTE_DESCRIPTION) e.description = "El texto es muy largo. Resúmelo un poco.";
+  if (r.vehicle.brand.trim().length < 2) e.brand = "Escribe la marca del auto.";
+  if (r.vehicle.model.trim().length < 1) e.model = "Escribe el modelo del auto.";
+  if (r.vehicle.plate && !isValidPlate(r.vehicle.plate)) e.plate = "Revisa la patente o déjala en blanco.";
+  if (r.customer.name.trim().length < 2) e.name = "Escribe tu nombre.";
+  if (!isValidPhone(r.customer.phone)) e.phone = "Escribe un teléfono válido.";
+  if (r.photos.length > MAX_QUOTE_PHOTOS) e.photos = "Máximo 4 fotos.";
   return e;
 }

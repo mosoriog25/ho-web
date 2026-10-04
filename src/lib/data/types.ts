@@ -36,6 +36,15 @@ export type Appointment = AppointmentRequest & {
 
 export type QuoteStatus = "nueva" | "en_revision" | "respondida";
 
+export type QuoteRequest = {
+  serviceId: ServiceId;
+  customer: CustomerInput;
+  vehicle: { brand: string; model: string; plate?: string };
+  description: string;
+  /** Fotos ya comprimidas en el navegador. Demo: data URLs locales. Producción: rutas del bucket privado. */
+  photos: string[];
+};
+
 export type Quote = {
   id: string;
   code: string;
@@ -77,6 +86,7 @@ export class HoApiError extends Error {
 export interface HoPublicApi {
   getAvailability(): Promise<Availability>;
   requestAppointment(input: AppointmentRequest): Promise<{ code: string }>;
+  requestQuote(input: QuoteRequest): Promise<{ code: string }>;
 }
 
 export type DaySlotRow = {

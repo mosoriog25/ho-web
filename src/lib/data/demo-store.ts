@@ -33,6 +33,17 @@ export function updateStore(fn: (s: Store) => Store) {
   writeStore(fn(readStore()));
 }
 
+/** Igual que writeStore pero avisa si no hubo espacio (las fotos demo pesan). */
+export function tryWriteStore(s: Store): boolean {
+  try {
+    window.localStorage.setItem(DEMO_KEY, JSON.stringify(s));
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new Event(EVENT));
+  return true;
+}
+
 /** Suscripción para useSyncExternalStore (misma pestaña y otras pestañas). */
 export function subscribeStore(cb: () => void) {
   window.addEventListener(EVENT, cb);

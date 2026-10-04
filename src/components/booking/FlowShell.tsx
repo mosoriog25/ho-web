@@ -3,7 +3,7 @@ import { X } from "@phosphor-icons/react/dist/ssr";
 import Logo from "../Logo";
 import { hoMode } from "@/config/booking";
 
-export default function FlowShell({ children }: { children: React.ReactNode }) {
+export default function FlowShell({ children, demoNote }: { children: React.ReactNode; demoNote?: string }) {
   return (
     <div className="relative min-h-[100dvh] overflow-hidden bg-navy-950">
       {/* Línea diagonal dorada de la marca, muy sutil */}
@@ -20,7 +20,7 @@ export default function FlowShell({ children }: { children: React.ReactNode }) {
       </header>
       {hoMode === "demo" && (
         <p role="note" className="border-b border-gold/30 bg-gold/10 px-5 py-2.5 text-center text-sm font-semibold text-gold-light">
-          MODO DEMO: las solicitudes se guardan solo en este navegador y no llegan a H&amp;O. Los horarios son de prueba.
+          {demoNote ?? "MODO DEMO: las solicitudes se guardan solo en este navegador y no llegan a H&O. Los horarios son de prueba."}
         </p>
       )}
       <main className="mx-auto max-w-3xl px-5 pb-10 pt-8 sm:px-8 sm:pt-12">{children}</main>

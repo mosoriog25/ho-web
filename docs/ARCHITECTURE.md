@@ -39,3 +39,12 @@ Públicas: `/`, `/agendar` (Fase B), `/cotizar` (Fase D). Privadas (Fase C): `/a
 
 ## WhatsApp (futuro)
 Hoy: elección Diego/Cristóbal y mensaje prellenado. La respuesta automática con menú requiere WhatsApp Business Platform (API, con costo y verificación). Alternativa sin costo: respuestas rápidas y mensaje de bienvenida de la app WhatsApp Business. No hay automatización simulada.
+
+## Cotizar con fotos (Fase D)
+Ruta pública `/cotizar` (4 pasos: qué cotizar, fotos, descripción y auto, datos). Muestra solo servicios con `quotable` en `src/config/services.ts`. Máximo 4 fotos (`MAX_QUOTE_PHOTOS`).
+
+- **Fotos en el navegador** (`src/lib/photos.ts`): se validan (tipo y peso máx. 25 MB), se corrige la orientación, se reducen a 1280 px del lado mayor y se guardan como JPEG calidad 0,72 (típicamente 50 a 300 KB). Solo usa `<input type="file">`, `<img>` y `<canvas>`, que funcionan en Safari iPhone, Chrome Android y los navegadores internos de Instagram/WhatsApp.
+- **Demo:** las fotos quedan como data URLs dentro de `localStorage` de este navegador. No hay subida remota. El espacio es limitado: si se llena, el envío falla con un mensaje claro y no se pierde nada.
+- **Producción (pendiente):** el servidor entrega una URL firmada de subida por foto (bucket privado `quote-photos`); el navegador sube el JPEG ya comprimido y luego envía la cotización con las rutas. El Admin lee con URLs firmadas de lectura. El contrato `HoPublicApi.requestQuote` no cambia.
+- **Admin:** `/admin/cotizaciones` (lista con miniaturas) y `/admin/cotizaciones/[id]` (fotos grandes, visor a pantalla completa con flechas y pellizcar para ampliar, llamar, WhatsApp y cambio de estado).
+- **Atrás del teléfono:** el flujo usa el historial del navegador; el botón "atrás" vuelve al paso anterior sin perder datos.

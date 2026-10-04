@@ -1,0 +1,30 @@
+"use client";
+
+import { Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { useAdmin } from "./AdminProvider";
+import { btnOutline, btnPrimary } from "./ui";
+import { adminApi } from "@/lib/data/use-admin";
+import type { Quote, QuoteStatus } from "@/lib/data/types";
+import { customerWhatsAppUrl, toTelHref } from "@/lib/phone";
+import { msgHello } from "@/lib/messages";
+
+/** Llamar, WhatsApp y cambio de estado de una cotización (con "Deshacer"). */
+export default function QuoteActions({ q }: { q: Quote }) {
+  const { toast } = useAdmin();
+  const move = async (to: QuoteStatus, msg: string) => {
+    const prev = q.status;
+    await adminApi.setQuoteStatus(q.id, to);
+    toast(msg, [{ label: "Deshacer", onClick: () => void adminApi.setQuoteStatus(q.id, prev) }]);
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <a href={toTelHref(q.customer.phone)} className={btnOutline}><Phone size={22} weight="bold" aria-hidden="true" /> Llamar</a>
+        <a href={customerWhatsAppUrl(q.customer.phone, msgHello(q.customer.name))} target="_blank" rel="noopener noreferrer" className={btnOutline}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /> WhatsApp</a>
+      </div>
+      {q.status === "nueva" && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => void move("en_revision", "Marcada en revisión")}>Marcar en revisión</button>}
+      {q.status === "en_revision" && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => void move("respondida", "Marcada como respondida")}>Marcar respondida</button>}
+      {q.status === "respondida" && <button type="button" className={btnOutline} onClick={() => void move("en_revision", "Vuelta a revisión")}>Volver a revisión</button>}
+    </div>
+  );
+}
