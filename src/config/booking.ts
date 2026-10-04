@@ -11,14 +11,17 @@ export type HoMode = "off" | "demo" | "live";
 /**
  * off  : el sistema de reservas está apagado; la web funciona como antes (WhatsApp/teléfono).
  * demo : datos locales en el navegador (localStorage), con aviso "DEMO". Solo para pruebas.
- * live : backend real (Supabase). Aún no implementado en esta rama.
+ * live : backend real (Supabase). G1: solo el acceso (login) a H&O Admin; la web pública sigue como "off" hasta G2.
  * Por seguridad, si no se define NEXT_PUBLIC_HO_MODE, producción queda en "off".
  */
 const raw = process.env.NEXT_PUBLIC_HO_MODE;
 export const hoMode: HoMode =
   raw === "demo" || raw === "live" || raw === "off" ? raw : process.env.NODE_ENV === "development" ? "demo" : "off";
 
-export const bookingEnabled = hoMode === "demo"; // "live" se habilita cuando exista el backend
+/** Web pública (agendar/cotizar). "live" se habilita en G2, cuando existan las rutas /api. */
+export const bookingEnabled = hoMode === "demo";
+/** H&O Admin disponible (demo o live). */
+export const adminEnabled = hoMode === "demo" || hoMode === "live";
 
 export const bookingRules = {
   confirmedByBusiness: false,

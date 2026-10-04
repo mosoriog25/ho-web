@@ -7,7 +7,7 @@ Rama de trabajo: `v1-operativa`. Línea base de producción: commit `4fe9f73` (`
 |---|---|
 | `off` | Reservas apagadas. La web se comporta como en producción hoy (WhatsApp/teléfono). **Valor por defecto en producción.** |
 | `demo` | Reservas y Admin con datos locales del navegador (localStorage), con aviso DEMO. Valor por defecto en `npm run dev`. |
-| `live` | Backend real (Supabase). Aún no implementado. |
+| `live` | Backend real (Supabase). G1 listo: acceso al Admin con Auth + `staff`. Datos y web pública, en G2 a G4. |
 
 Así, aunque esta rama se mezcle por error, la web pública no muestra reservas de prueba.
 
@@ -69,3 +69,11 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **Un solo cuadro de contacto** (`ContactChooserProvider`) para Llamar/WhatsApp en toda la app. Un solo `IntersectionObserver` para las apariciones (`Reveal`).
 - **Imágenes:** `next/image` con AVIF/WebP; Hero con `fetchPriority=high` y calidad 55 (`next.config.ts`). Favicon de 64 px para no competir con el Hero.
 - **Fallas de la demo:** si el navegador no tiene espacio para guardar, `/agendar`, `/cotizar` y el Admin lo dicen en lenguaje simple (no se pierde nada en silencio). Páginas 404 y de error en español.
+
+## Acceso a H&O Admin con Supabase Auth (Fase G1, modo `live`)
+- **Identidad vs. permiso:** Supabase Auth dice quién eres; la tabla `public.staff` dice si entras. No hay lista de correos en variables.
+- **Flujo:** `/admin/*` sin sesión muestra `AdminGate` (correo, enlace por correo). El enlace pasa por `/auth/callback`, que crea la sesión (cookies) y redirige a `/admin`. Con sesión, `getAdminAccess()` (`src/lib/auth/staff.ts`) valida el token contra Auth (`getUser()`) y consulta `staff`. Estados: `anon`, `denied`, `staff`, `error`.
+- **Capas:** `src/proxy.ts` solo refresca la sesión y fija `noindex`/`no-store` (Next 16 renombró middleware a proxy; no se usa para autorizar). La puerta real está en `src/app/admin/layout.tsx` (servidor) y, para los datos, en RLS (`is_staff()`).
+- **Clientes Supabase:** `src/lib/supabase/{client,server,proxy,env}.ts`. El navegador solo usa la clave pública (anon/publishable); la service role (G2) vivirá solo en un módulo de servidor.
+- **`AUTH_METHOD`** en `AdminGate.tsx`: `"link"` hoy; `"code"` (6 dígitos) cuando la plantilla de Supabase incluya `{{ .Token }}`.
+- **Datos del Admin en live:** aún no conectados (G3). Nunca se lee `localStorage` en live.

@@ -3,10 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "@phosphor-icons/react";
 
-export type AdminUser = "Diego" | "Cristóbal";
+export type AdminUser = string; // demo: "Diego" | "Cristóbal"; live: staff.display_name
+/** Solo en modo live: persona con sesión (viene de public.staff). */
+export type StaffSession = { name: string; email: string };
 type ToastAction = { label: string; onClick?: () => void; href?: string };
 type Ctx = {
   user: AdminUser;
+  staff: StaffSession | null; // null en demo
   setUser: (u: AdminUser) => void;
   toast: (message: string, actions?: ToastAction[]) => void;
 };
@@ -32,9 +35,9 @@ const getUser = () => {
   }
 };
 
-export default function AdminProvider({ children }: { children: React.ReactNode }) {
+export default function AdminProvider({ children, staff = null }: { children: React.ReactNode; staff?: StaffSession | null }) {
   const raw = useSyncExternalStore(subscribeUser, getUser, () => "Diego");
-  const user: AdminUser = raw === "Cristóbal" ? "Cristóbal" : "Diego";
+  const user: AdminUser = staff ? staff.name : raw === "Cristóbal" ? "Cristóbal" : "Diego"; // live: el nombre sale de la sesión, no de este navegador
   const setUser = useCallback((u: AdminUser) => {
     try {
       window.localStorage.setItem(USER_KEY, u);
@@ -70,7 +73,7 @@ export default function AdminProvider({ children }: { children: React.ReactNode 
     return () => window.removeEventListener("ho-demo-save-error", onErr);
   }, [show]);
 
-  const value = useMemo(() => ({ user, setUser, toast }), [user, setUser, toast]);
+  const value = useMemo(() => ({ user, staff, setUser, toast }), [user, staff, setUser, toast]);
 
   return (
     <AdminCtx.Provider value={value}>

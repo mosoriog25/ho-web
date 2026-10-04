@@ -49,10 +49,33 @@ select id, email, 'Cristóbal' from auth.users where email = 'CORREO_DE_CRISTOBA
 | `NEXT_PUBLIC_SUPABASE_URL` | **Pública** | `.env.local` y Netlify | URL del proyecto (`https://xxxx.supabase.co`) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Pública**, segura para el navegador porque RLS la limita | `.env.local` y Netlify | Clave publishable (o anon) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **SECRETA, solo servidor.** Se salta RLS. Jamás con prefijo `NEXT_PUBLIC_`, jamás en git ni en el chat | `.env.local` y Netlify (marcada como secret) | Clave secret (o service_role) |
-| `ADMIN_ALLOWED_EMAILS` | **Solo servidor** (no es secreta, pero no se expone) | `.env.local` y Netlify | Correos de Diego y Cristóbal separados por coma (pendientes) |
 
 Si la clave secreta se filtra por error: **Project Settings** → **API Keys** → rotarla, y actualizar Netlify.
 
 ## 6. Más adelante (no ahora)
 - Cargar las reglas reales de agenda (días, horarios, bloques) en `availability_rules` y `settings` cuando H&O las confirme. Hasta entonces, sin filas = agenda cerrada.
 - Añadir la URL de Netlify en Site URL y Redirect URLs, y cambiar `NEXT_PUBLIC_HO_MODE=live` en Netlify solo cuando todo esté probado.
+
+## 7. Correo de acceso a H&O Admin (G1)
+**Hoy se entra con enlace (magic link)** y funciona con la plantilla por defecto de Supabase. No hace falta cambiar nada. Para que el enlace funcione hay que abrirlo en el mismo navegador donde se pidió.
+
+### Límites del correo integrado de Supabase (importante)
+- 2 correos por hora para todo el proyecto (cuentan también las invitaciones), solo a miembros de la organización, y 1 enlace por minuto por usuario. Superarlo da HTTP 429 en `/auth/v1/otp`.
+- No sirve para producción. Antes de incorporar a Diego y Cristóbal: **Authentication → SMTP Settings** con un proveedor de correo propio (el tope inicial pasa a 30 por hora, ajustable en Rate Limits). Pendiente: elegir proveedor y remitente (idealmente de homotors.cl).
+
+### Opcional: código de 6 dígitos (más confiable que el enlace)
+Requiere poder editar **Authentication → Email Templates → Magic link** (el Founder no pudo hacerlo en G1). Si se logra:
+- **Subject:** `Tu código para entrar a H&O Admin`
+- **Message body (HTML):**
+
+```html
+<h2>H&amp;O Admin</h2>
+<p>Tu código para entrar es:</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+<p>Escríbelo en la pantalla de H&amp;O Admin. Se usa una sola vez y vence pronto.</p>
+<p>Si abriste este correo en el mismo equipo donde estás entrando, también puedes <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">entrar con este enlace</a>.</p>
+<p>Si no pediste este correo, ignóralo.</p>
+```
+- Verificar en **Authentication → Sign In / Providers → Email** que **Email OTP Length** sea **6**.
+- Luego cambiar `AUTH_METHOD` a `"code"` en `src/components/admin/AdminGate.tsx`.
+- Los correos que "abren" los enlaces por adelantado (antivirus, algunos proveedores) los gastan; por eso el código es más confiable que el enlace.

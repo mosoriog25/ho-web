@@ -7,10 +7,11 @@ import { useState } from "react";
 import { CalendarBlank, ClipboardText, House, UserCircle, Users } from "@phosphor-icons/react";
 import { useAdmin as useAdminCtx } from "./AdminProvider";
 import { Sheet, btnDanger, btnOutline, btnPrimary } from "./ui";
-import { bookingEnabled } from "@/config/booking";
+import { adminEnabled, hoMode } from "@/config/booking";
 import { clearDemoData, loadDemoExamples } from "@/lib/data/demo-admin";
 import { useAdminData } from "@/lib/data/use-admin";
 import ContactChooser from "../ContactChooser";
+import LogoutButton from "./LogoutButton";
 
 const nav = [
   { href: "/admin", label: "Hoy", icon: House },
@@ -21,11 +22,12 @@ const nav = [
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { user, setUser, toast } = useAdminCtx();
+  const { user, staff, setUser, toast } = useAdminCtx();
+  const live = hoMode === "live";
   const data = useAdminData();
   const [menu, setMenu] = useState(false);
 
-  if (!bookingEnabled) {
+  if (!adminEnabled) {
     return (
       <div className="grid min-h-[100dvh] place-items-center bg-navy-950 px-6 text-center">
         <div className="max-w-md">
@@ -62,8 +64,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             ))}
           </nav>
           <button type="button" onClick={() => setMenu(true)} className="press mt-auto flex min-h-14 items-center gap-3 rounded-md px-4 text-left text-base hover:bg-navy-800">
-            <UserCircle size={28} className="text-gold" aria-hidden="true" /> <span><span className="block font-semibold">{user}</span><span className="block text-sm text-silver">Datos de prueba</span></span>
+            <UserCircle size={28} className="text-gold" aria-hidden="true" /> <span><span className="block font-semibold">{user}</span><span className="block text-sm text-silver">{live ? "Sesión iniciada" : "Datos de prueba"}</span></span>
           </button>
+          {live && <LogoutButton className="press mb-1 mt-1 flex min-h-12 items-center gap-3 rounded-md px-4 text-base font-semibold text-silver hover:bg-navy-800" />}
         </div>
       </aside>
 
@@ -79,9 +82,16 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </button>
         </header>
 
-        <p role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-gold-light">
-          MODO DEMO: datos de prueba, solo en este navegador.
-        </p>
+        {live ? (
+          // Aviso temporal de la etapa G1 (acceso). Se retira cuando G3 conecte los datos reales.
+          <p role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-gold-light">
+            Conexión segura activa. Las reservas y cotizaciones reales se conectan en la siguiente etapa.
+          </p>
+        ) : (
+          <p role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-gold-light">
+            MODO DEMO: datos de prueba, solo en este navegador.
+          </p>
+        )}
 
         <main id="contenido-admin" tabIndex={-1} className="mx-auto w-full max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
 
@@ -108,6 +118,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       </div>
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Opciones">
+        {live ? (
+          <>
+            <p className="text-base text-silver">Sesión de</p>
+            <p className="text-xl font-bold">{user}</p>
+            <p className="break-all text-base text-silver">{staff?.email}</p>
+            <div className="mt-4"><LogoutButton className={btnPrimary} /></div>
+          </>
+        ) : (
+          <>
         <p className="text-base font-semibold text-silver">¿Quién está usando H&amp;O Admin?</p>
         <div className="mt-2 grid grid-cols-2 gap-3">
           {(["Diego", "Cristóbal"] as const).map((u) => (
@@ -121,6 +140,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <button type="button" className={btnPrimary} onClick={() => { loadDemoExamples(); setMenu(false); toast("Ejemplos cargados"); }}>Cargar ejemplos</button>
           <button type="button" className={btnDanger} onClick={() => { clearDemoData(); setMenu(false); toast("Datos de prueba borrados"); }}>Borrar todos los datos de prueba</button>
         </div>
+
+          </>
+        )}
 
         <p className="mt-6 text-base font-semibold text-silver">¿Algo no funciona?</p>
         <div className="mt-2"><ContactChooser kind="whatsapp" message="Hola, necesito ayuda con H&O Admin." className={btnOutline}>Escribir por WhatsApp</ContactChooser></div>

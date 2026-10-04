@@ -1,0 +1,30 @@
+"use client";
+
+import { SignOut } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+
+/** Cierra la sesión (solo modo live) y vuelve a la pantalla de acceso. */
+export default function LogoutButton({ className }: { className: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className={className}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await createSupabaseBrowserClient().auth.signOut();
+        } finally {
+          router.refresh();
+          setBusy(false);
+        }
+      }}
+    >
+      <SignOut size={22} aria-hidden="true" /> {busy ? "Cerrando…" : "Cerrar sesión"}
+    </button>
+  );
+}
