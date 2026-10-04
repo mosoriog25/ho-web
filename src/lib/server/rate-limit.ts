@@ -59,6 +59,19 @@ export function tooManyRequests(retryAfter: number): NextResponse {
 export async function enforceRateLimit(request: Request, db: ServiceClient, scope: string, rules: Rule[]): Promise<NextResponse | null> {
   const ip = clientIp(request);
   const salt = process.env.RATE_LIMIT_SALT;
+  // DIAGNÓSTICO TEMPORAL (G5.3, quitar tras resolver): solo banderas, nunca la IP, la sal ni hashes.
+  console.log(
+    "[rl-diag]",
+    JSON.stringify({
+      scope,
+      hasRateLimitSalt: Boolean(salt),
+      saltLength: salt?.length ?? 0,
+      hasNfIp: request.headers.has("x-nf-client-connection-ip"),
+      hasRealIp: request.headers.has("x-real-ip"),
+      ipSource: request.headers.get("x-nf-client-connection-ip") ? "x-nf-client-connection-ip" : request.headers.get("x-real-ip") ? "x-real-ip" : "none",
+      willCallRpc: Boolean(ip && salt),
+    }),
+  );
   if (!ip || !salt) {
     logError("rate-limit omitido", { code: !ip ? "sin_ip" : "sin_sal", message: `${scope}: ${!ip ? "sin cabecera de IP confiable" : "falta RATE_LIMIT_SALT"}` });
     return null;
