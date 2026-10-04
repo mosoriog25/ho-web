@@ -14,7 +14,7 @@ export type HoMode = "off" | "demo" | "live";
  * off  : el sistema de reservas está apagado; la web funciona como antes (WhatsApp/teléfono).
  * demo : datos locales en el navegador (localStorage), con aviso "DEMO". Solo para pruebas.
  * live : backend real (Supabase). G1: acceso a H&O Admin. G2: disponibilidad y solicitudes de hora reales (/agendar).
- *        Las cotizaciones (G4) y los datos del Admin (G3) todavía no están conectados.
+ *        G3: Admin con datos reales. G4: cotizaciones con fotos privadas.
  * Por seguridad, si no se define NEXT_PUBLIC_HO_MODE, producción queda en "off".
  */
 const raw = process.env.NEXT_PUBLIC_HO_MODE;
@@ -23,8 +23,8 @@ export const hoMode: HoMode =
 
 /** Pedir hora en la web pública (/agendar). En live usa las rutas /api respaldadas por Supabase (G2). */
 export const bookingEnabled = hoMode === "demo" || hoMode === "live";
-/** Cotizar con fotos (/cotizar). En live se habilita en G4 (fotos en Storage); hasta entonces solo demo. */
-export const quoteEnabled = hoMode === "demo";
+/** Cotizar con fotos (/cotizar). En live (G4) las fotos viajan al bucket privado con URLs firmadas. */
+export const quoteEnabled = hoMode === "demo" || hoMode === "live";
 /** H&O Admin disponible (demo o live). */
 export const adminEnabled = hoMode === "demo" || hoMode === "live";
 

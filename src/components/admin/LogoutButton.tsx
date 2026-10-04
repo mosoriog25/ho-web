@@ -4,6 +4,7 @@ import { SignOut } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { clearPhotoUrls } from "@/lib/data/live-admin";
 
 /** Cierra la sesión (solo modo live) y vuelve a la pantalla de acceso. */
 export default function LogoutButton({ className }: { className: string }) {
@@ -20,6 +21,7 @@ export default function LogoutButton({ className }: { className: string }) {
           // scope "local": cierra la sesión de ESTE dispositivo (la de otros equipos o de la app instalada sigue abierta).
           await createSupabaseBrowserClient().auth.signOut({ scope: "local" });
         } finally {
+          clearPhotoUrls(); // las URLs firmadas no sobreviven a la sesión
           router.refresh();
           setBusy(false);
         }

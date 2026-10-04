@@ -8,14 +8,15 @@ import ServiceIcon from "../ServiceIcon";
 import ContactChooser from "../ContactChooser";
 import { Field, Progress, StickyActions, ghostBtn, inputClass, primaryBtn } from "../booking/ui";
 import { quotableServices, serviceById, type ServiceId } from "@/config/services";
+import { hoMode } from "@/config/booking";
 import { getPublicApi, HoApiError } from "@/lib/data";
 import { photoErrorText, PhotoError, prepareQuotePhoto } from "@/lib/photos";
 import { useStepHistory } from "@/lib/step-history";
 import { isValidPhone, isValidPlate, MAX_QUOTE_DESCRIPTION, MAX_QUOTE_PHOTOS, validateQuoteRequest } from "@/lib/validation";
 
 type Photo = { id: string; dataUrl: string };
-type Draft = { serviceId?: ServiceId; description: string; brand: string; model: string; plate: string; name: string; phone: string };
-const empty: Draft = { description: "", brand: "", model: "", plate: "", name: "", phone: "" };
+type Draft = { serviceId?: ServiceId; description: string; brand: string; model: string; plate: string; name: string; phone: string; website: string };
+const empty: Draft = { description: "", brand: "", model: "", plate: "", name: "", phone: "", website: "" }; // website = honeypot (live)
 
 // Orden pensado para el cliente: carrocería primero (es lo que más se cotiza con fotos).
 const order: Record<string, number> = { "carroceria-pintura": 0, reparaciones: 1, consignacion: 2 };
@@ -121,6 +122,7 @@ export default function QuoteFlow() {
       vehicle: { brand: d.brand.trim(), model: d.model.trim(), plate: d.plate.trim() || undefined },
       description: d.description.trim(),
       photos: photos.map((p) => p.dataUrl),
+      ...(hoMode === "live" ? { website: d.website } : {}),
     };
     if (Object.keys(validateQuoteRequest(req)).length) {
       setFormError("Revisa los datos e inténtalo de nuevo.");
@@ -134,9 +136,13 @@ export default function QuoteFlow() {
       finish();
     } catch (err) {
       setFormError(
-        err instanceof HoApiError && err.code === "unavailable"
+        err instanceof HoApiError && err.code === "unavailable" && hoMode === "demo"
           ? "No hay espacio para guardar esta prueba en el navegador. Prueba con menos fotos."
-          : "No pudimos enviar tu cotización. Inténtalo otra vez o llámanos.",
+          : err instanceof HoApiError && err.code === "too_many"
+            ? err.message
+            : err instanceof HoApiError && err.code === "invalid"
+              ? "Alguna foto o dato no se pudo validar. Revisa e inténtalo otra vez, o envía sin fotos."
+              : "No pudimos enviar tu cotización. Inténtalo otra vez o llámanos.",
       );
     } finally {
       setSending(false);
@@ -309,6 +315,13 @@ export default function QuoteFlow() {
             <p className="mt-3 text-base text-silver">{photos.length === 0 ? "Sin fotos" : `${photos.length} de ${MAX_QUOTE_PHOTOS} fotos`}</p>
           </div>
           <div className="mt-6 grid gap-5">
+            {hoMode === "live" && (
+              // Honeypot: invisible y fuera del orden de tabulación. Una persona nunca lo llena; un bot sí.
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="q-website">No completar este campo</label>
+                <input id="q-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={d.website} onChange={(e) => set("website", e.target.value)} />
+              </div>
+            )}
             <Field id="q-name" label="Tu nombre" error={errors.name}>
               <input id="q-name" name="nombre" value={d.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" aria-invalid={!!errors.name} className={inputClass} />
             </Field>

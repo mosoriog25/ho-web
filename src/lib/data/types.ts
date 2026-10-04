@@ -43,8 +43,10 @@ export type QuoteRequest = {
   customer: CustomerInput;
   vehicle: { brand: string; model: string; plate?: string };
   description: string;
-  /** Fotos ya comprimidas en el navegador. Demo: data URLs locales. Producción: rutas del bucket privado. */
+  /** Fotos ya comprimidas en el navegador (data URLs JPEG). Live: el cliente las sube al bucket privado con URLs firmadas. */
   photos: string[];
+  /** Trampa para bots (honeypot): campo oculto que una persona nunca llena. Solo lo envía el cliente live. */
+  website?: string;
 };
 
 export type Quote = {

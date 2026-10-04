@@ -27,7 +27,7 @@ type VehicleRow = { plate: string; brand: string; model: string; year: number | 
 const APPT_SELECT =
   "id, code, status, service_id, slot_date, slot_time, comment, work_done, km, created_at, customer:customers(name, phone, email), vehicle:vehicles(plate, brand, model, year)";
 const QUOTE_SELECT =
-  "id, code, status, service_id, description, vehicle_brand, vehicle_model, vehicle_plate, created_at, customer:customers(name, phone, email)";
+  "id, code, status, service_id, description, vehicle_brand, vehicle_model, vehicle_plate, created_at, customer:customers(name, phone, email), photos:quote_photos(storage_path, created_at)";
 
 type ApptRow = {
   id: string; code: string; status: AppointmentStatus; service_id: string; slot_date: string; slot_time: string;
@@ -37,6 +37,7 @@ type ApptRow = {
 type QuoteRow = {
   id: string; code: string; status: QuoteStatus; service_id: string; description: string; vehicle_brand: string; vehicle_model: string;
   vehicle_plate: string | null; created_at: string; customer: CustomerRow | CustomerRow[] | null;
+  photos: { storage_path: string; created_at: string }[] | null;
 };
 
 export function mapAppointment(r: ApptRow): Appointment {
@@ -58,8 +59,41 @@ export function mapAppointment(r: ApptRow): Appointment {
   };
 }
 
-export function mapQuote(r: QuoteRow): Quote {
+// ---------------------------------------------------------------- fotos privadas (URLs firmadas de lectura)
+// El bucket `quote-photos` es privado: no existe ninguna URL pública. El staff firma enlaces de 1 hora con SU sesión
+// (política "staff read quote photos"). Se guardan en memoria y se renuevan 15 min antes de vencer, para que las
+// fotos no se recarguen en cada refresco de datos.
+const PHOTO_BUCKET = "quote-photos";
+const SIGN_SECONDS = 60 * 60;
+const RESIGN_BEFORE_MS = 15 * 60 * 1000;
+const signed = new Map<string, { url: string; expires: number }>();
+
+/** Olvida las URLs firmadas (al cerrar sesión). */
+export function clearPhotoUrls() {
+  signed.clear();
+}
+
+async function signPhotoUrls(db: SupabaseClient, paths: string[]): Promise<Map<string, string>> {
+  const now = Date.now();
+  const need = [...new Set(paths)].filter((p) => (signed.get(p)?.expires ?? 0) - now < RESIGN_BEFORE_MS);
+  if (need.length > 0) {
+    const { data, error } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(need, SIGN_SECONDS);
+    if (!error) for (const it of data ?? []) if (it.path && it.signedUrl) signed.set(it.path, { url: it.signedUrl, expires: now + SIGN_SECONDS * 1000 });
+  }
+  const out = new Map<string, string>();
+  for (const p of paths) {
+    const hit = signed.get(p);
+    if (hit) out.set(p, hit.url);
+  }
+  return out;
+}
+
+export function mapQuote(r: QuoteRow, urls: Map<string, string> = new Map()): Quote {
   const c = one(r.customer);
+  const photos = [...(r.photos ?? [])]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.storage_path.localeCompare(b.storage_path))
+    .map((p) => urls.get(p.storage_path))
+    .filter((u): u is string => !!u);
   return {
     id: r.id,
     code: r.code,
@@ -68,7 +102,7 @@ export function mapQuote(r: QuoteRow): Quote {
     customer: { name: c?.name ?? "(sin nombre)", phone: formatPhoneDisplay(c?.phone ?? ""), email: c?.email ?? undefined },
     vehicle: { brand: r.vehicle_brand, model: r.vehicle_model, plate: r.vehicle_plate ?? undefined },
     description: r.description,
-    photos: [], // las fotos privadas (URLs firmadas) se conectan en G4
+    photos,
     createdAt: r.created_at,
   };
 }
@@ -97,10 +131,13 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
   };
   const status = settings.availability_status as { confirmed_by_business?: boolean } | undefined;
 
+  const quoteRows = (quotes.data ?? []) as unknown as QuoteRow[];
+  const urls = await signPhotoUrls(db, quoteRows.flatMap((q) => (q.photos ?? []).map((p) => p.storage_path)));
+
   return {
     appointments: ((appts.data ?? []) as unknown as ApptRow[]).map(mapAppointment),
     blocks: (blocks.data ?? []).map((b): TimeBlock => ({ id: b.id, date: b.slot_date, time: b.slot_time ? hm(b.slot_time) : null, reason: b.reason ?? undefined })),
-    quotes: ((quotes.data ?? []) as unknown as QuoteRow[]).map(mapQuote),
+    quotes: quoteRows.map((q) => mapQuote(q, urls)),
     rules,
     testRules: rows.length > 0 && status?.confirmed_by_business !== true,
   };
