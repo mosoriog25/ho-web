@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "../../src/*"
+      ],
+      "server-only": [
+        "./stubs/server-only.ts"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": [
+    "./**/*.mts",
+    "./**/*.ts",
+    "../../netlify/functions/*.mts"
+  ]
+}

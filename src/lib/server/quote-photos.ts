@@ -80,17 +80,19 @@ export type OrphanCleanupResult = {
  *  - Justo antes de borrar una carpeta se vuelve a comprobar: sin cotización Y sin filas en quote_photos que apunten a ella.
  *  - Solo se borra si TODOS sus archivos tienen fecha confiable y el más reciente es más viejo que `olderThanMs`.
  *  - Un error en una carpeta la deja intacta y sigue con las demás (nunca se borra "por si acaso").
- *  - `now` se puede inyectar (pruebas); en producción es el reloj real.
+ *  - `now` y `root` se pueden inyectar SOLO para pruebas: `root` aísla la limpieza en un prefijo de pruebas (p. ej. "qa-sandbox/<id>")
+ *    para que una prueba jamás pueda tocar las carpetas reales de quotes/. En producción son el reloj real y "quotes".
  */
-export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: number = ORPHAN_MIN_AGE_MS, now: () => number = Date.now): Promise<OrphanCleanupResult> {
+export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: number = ORPHAN_MIN_AGE_MS, now: () => number = Date.now, root: string = "quotes"): Promise<OrphanCleanupResult> {
+  if (!/^[a-z0-9][a-z0-9/_-]*$/.test(root) || root.endsWith("/") || root.includes("//")) throw new Error("raíz de limpieza no válida");
   const bucket = db.storage.from(QUOTE_BUCKET);
   const result: OrphanCleanupResult = { foldersListed: 0, orphanCandidates: 0, removedFolders: 0, removedFiles: 0, skipped: 0, errors: [] };
 
   // 1) Carpetas existentes (paginado). Un error aquí aborta.
   const ids: string[] = [];
   for (let offset = 0; offset < MAX_FOLDERS_LISTED; offset += LIST_PAGE) {
-    const { data, error } = await bucket.list("quotes", { limit: LIST_PAGE, offset, sortBy: { column: "name", order: "asc" } });
-    if (error) throw new Error(`no se pudo listar quotes/: ${error.message}`);
+    const { data, error } = await bucket.list(root, { limit: LIST_PAGE, offset, sortBy: { column: "name", order: "asc" } });
+    if (error) throw new Error(`no se pudo listar ${root}/: ${error.message}`);
     const names = (data ?? []).map((f) => f.name);
     ids.push(...names.filter(isUuid));
     if (names.length < LIST_PAGE) break;
@@ -114,7 +116,7 @@ export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: numbe
       continue;
     }
     try {
-      const { data: files, error: listError } = await bucket.list(`quotes/${id}`, { limit: 20 });
+      const { data: files, error: listError } = await bucket.list(`${root}/${id}`, { limit: 20 });
       if (listError || !files) {
         result.skipped++;
         result.errors.push(`no se pudo listar una carpeta: ${listError?.message ?? "sin datos"}`);
@@ -131,7 +133,7 @@ export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: numbe
       }
       const [quote, refs] = await Promise.all([
         db.from("quotes").select("id").eq("id", id).limit(1),
-        db.from("quote_photos").select("id").like("storage_path", `quotes/${id}/%`).limit(1),
+        db.from("quote_photos").select("id").like("storage_path", `${root}/${id}/%`).limit(1),
       ]);
       if (quote.error || refs.error) {
         result.skipped++;
@@ -142,7 +144,7 @@ export async function cleanupOrphanUploads(db: ServiceClient, olderThanMs: numbe
         result.skipped++; // apareció una cotización o una foto vinculada: se conserva
         continue;
       }
-      const { error: removeError } = await bucket.remove(files.map((f) => `quotes/${id}/${f.name}`));
+      const { error: removeError } = await bucket.remove(files.map((f) => `${root}/${id}/${f.name}`));
       if (removeError) {
         result.skipped++;
         result.errors.push(`no se pudo borrar una carpeta: ${removeError.message}`);

@@ -14,11 +14,11 @@ export type CleanupResult = {
   rateLimitsError?: string;
 };
 
-export async function runCleanup(db: ServiceClient, opts: { now?: () => number; orphanMinAgeMs?: number } = {}): Promise<CleanupResult> {
+export async function runCleanup(db: ServiceClient, opts: { now?: () => number; orphanMinAgeMs?: number; root?: string } = {}): Promise<CleanupResult> {
   const result: CleanupResult = { ok: true, orphans: null, rateLimitsPurged: null };
 
   try {
-    result.orphans = await cleanupOrphanUploads(db, opts.orphanMinAgeMs ?? ORPHAN_MIN_AGE_MS, opts.now);
+    result.orphans = await cleanupOrphanUploads(db, opts.orphanMinAgeMs ?? ORPHAN_MIN_AGE_MS, opts.now, opts.root);
     if (result.orphans.errors?.length) result.ok = false;
   } catch (e) {
     result.orphans = { error: e instanceof Error ? e.message : "error inesperado" }; // abortó ANTES de borrar nada
