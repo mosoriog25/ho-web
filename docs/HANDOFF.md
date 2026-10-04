@@ -5,6 +5,7 @@
 ## Reglas de trabajo
 - Rama: **`v1-operativa`**. No tocar `main` (línea base de producción `4fe9f73`), **no tocar `netlify.toml`**, no hacer push, merge ni deploy sin orden explícita del Founder.
 - Leer antes de programar: `AGENTS.md`/`CLAUDE.md` (este Next.js 16 tiene cambios: `middleware` ahora es `proxy`; leer `node_modules/next/dist/docs/` antes de escribir código), `docs/ARCHITECTURE.md`, `docs/SUPABASE_SETUP.md`.
+- **Leer también `docs/DESIGN_STANDARD.md`: estándar PERMANENTE anti "vibe-coded"/anti AI-slop** (contenido real, imágenes reales, motion justificado, copy y launch gate). Aplica a todo desarrollo futuro y es restricción obligatoria del Visual/Immersive Pass. No cambia la paleta actual.
 - Nunca escribir secretos en archivos versionados ni pedirlos en el chat. Solo `.env.local` (ignorado por git) y variables de Netlify. No leer ni imprimir valores de `.env.local` (comprobar solo nombre y largo).
 - No ejecutar nada remoto en Supabase (SQL, configuración, envío de correos de Auth); el Founder lo hace a mano. No hacer solicitudes OTP/magic link de prueba por cuenta propia: el correo integrado de Supabase tiene un tope bajo.
 - `NEXT_PUBLIC_HO_MODE=live` jamás en el contexto de producción de Netlify sin autorización explícita. `off` es el valor por defecto seguro.
@@ -161,6 +162,8 @@ Límites conocidos (no se resuelven en SQL): el índice único solo detecta mism
 - Usar activamente las skills instaladas de Emil Kowalski (`.claude/skills/`): `emil-design-eng`, `animate`, `animation-vocabulary`, `find-animation-opportunities`, `improve-animations`, `review-animations`, `mobile-native`, `break-ui` y, cuando sea útil, `prototype`.
 
 ### Restricciones que siguen vigentes
+- **Cursor: cualquier efecto ligado al cursor queda DESACTIVADO por defecto** (decisión del Founder). Si aparece una interacción puntual que aporte a la experiencia 3D, se propone primero y se espera su aprobación.
+- **Obligatorias para esta fase: `docs/DESIGN_STANDARD.md`** (nunca inventar reseñas, cifras ni fotos; fotografía real de H&O; cada animación justificada; sin gimmicks de cursor, sin scroll hijacking ni movimiento constante; copy específico y automotriz; launch gate).
 - El 3D debe ser **selectivo**, con excelente rendimiento móvil y accesibilidad (respetar `prefers-reduced-motion`), y con **claridad absoluta de Agendar y Cotizar** (nada debe competir con esas acciones).
 - No es "cambiar colores": es replantear la experiencia visual (composición, profundidad, movimiento), dentro de la identidad actual.
 - Los textos y la UX de los flujos Agendar/Cotizar no deberían cambiar solo por el rediseño. Si el H&O Admin adopta o no la nueva línea es una decisión pendiente.
