@@ -53,7 +53,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-CL" className={`${inter.variable} ${archivo.variable}`}>
+    <html lang="es-CL" suppressHydrationWarning className={`${inter.variable} ${archivo.variable}`}>
       <body className="font-sans antialiased">
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

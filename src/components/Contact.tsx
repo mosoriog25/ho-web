@@ -2,6 +2,7 @@ import { Clock, EnvelopeSimple, InstagramLogo, MapPin, MapTrifold, Phone, Whatsa
 import SectionHeading from "./SectionHeading";
 import Reveal from "./Reveal";
 import ServiceForm from "./ServiceForm";
+import { bookingEnabled } from "@/config/booking";
 import { business, contacts, telHref, whatsappUrl } from "@/config/business";
 
 const row =
@@ -60,7 +61,16 @@ export default function Contact() {
             </div>
           </Reveal>
           <Reveal delay={100}>
-            <ServiceForm />
+            {bookingEnabled ? (
+              <div className="rounded-md border border-gold/30 bg-navy-900 p-6 sm:p-8">
+                <h3 className="font-display text-2xl font-bold">Pide tu hora</h3>
+                <p className="mt-2 text-lg text-silver">Elige el servicio, el día y la hora en pocos pasos. H&amp;O revisa tu solicitud y te confirma.</p>
+                <a href="/agendar" className="press mt-6 flex min-h-16 items-center justify-center rounded-md bg-gold px-6 text-base font-bold uppercase tracking-wider text-navy-950 hover:bg-gold-light">Agendar servicio</a>
+                <a href="/cotizar" className="press mt-3 flex min-h-14 items-center justify-center rounded-md border-2 border-gold/80 px-6 text-base font-bold hover:bg-gold hover:text-navy-950">Cotizar mi servicio</a>
+              </div>
+            ) : (
+              <ServiceForm />
+            )}
           </Reveal>
         </div>
       </div>

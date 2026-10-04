@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ChatCircleDots, Phone, ShieldCheck, UsersThree, Wrench } from "@phosphor-icons/react/dist/ssr";
 import ContactChooser from "./ContactChooser";
+import { bookingEnabled } from "@/config/booking";
 
 const points = [
   { icon: ShieldCheck, label: "Trabajo confiable" },
@@ -61,7 +62,7 @@ export default function Hero() {
 
           <div className="rise mt-9 flex flex-col gap-4 sm:flex-row" style={{ "--i": 3 } as React.CSSProperties}>
             <a
-              href="#contacto"
+              href={bookingEnabled ? "/agendar" : "#contacto"}
               className="press inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-gold px-8 text-base font-bold uppercase tracking-wider text-navy-950 shadow-lg shadow-black/40 hover:bg-gold-light"
             >
               <Wrench size={22} weight="bold" aria-hidden="true" /> Agendar servicio
