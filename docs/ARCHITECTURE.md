@@ -1,0 +1,41 @@
+# H&O V1 operativa: arquitectura
+
+Rama de trabajo: `v1-operativa`. Línea base de producción: commit `4fe9f73` (`main`). No se modifica `netlify.toml`.
+
+## Modos (`NEXT_PUBLIC_HO_MODE`)
+| Modo | Qué hace |
+|---|---|
+| `off` | Reservas apagadas. La web se comporta como en producción hoy (WhatsApp/teléfono). **Valor por defecto en producción.** |
+| `demo` | Reservas y Admin con datos locales del navegador (localStorage), con aviso DEMO. Valor por defecto en `npm run dev`. |
+| `live` | Backend real (Supabase). Aún no implementado. |
+
+Así, aunque esta rama se mezcle por error, la web pública no muestra reservas de prueba.
+
+## Rutas
+Públicas: `/`, `/agendar` (Fase B), `/cotizar` (Fase D). Privadas (Fase C): `/admin`, `/admin/agenda`, `/admin/cotizaciones`, `/admin/clientes`. Todo `/admin` irá con `noindex` y `robots` bloqueado.
+
+## Capas de datos (`src/lib/data`)
+- `types.ts`: modelos y la interfaz `HoPublicApi` (lo que usa el cliente público).
+- `demo-api.ts`: implementación demo (localStorage). Todo dato demo está marcado `isDemo`.
+- `index.ts`: `getPublicApi()` es el único punto de entrada. En producción devolverá un cliente HTTP a `/api/*`.
+- `src/lib/availability.ts`: cálculo puro de horas libres, **compartido con el servidor** (misma lógica en demo y producción).
+- `src/lib/validation.ts`: validación compartida (UX en el cliente, seguridad real en el servidor).
+
+## Configuración centralizada
+- `src/config/services.ts`: servicios reales + capacidades `bookable` / `quotable` / `contactOnly`.
+- `src/config/booking.ts`: reglas de agenda **DEMO, no confirmadas** (bloques de 60 min, 1 vehículo por bloque, 24 h de anticipación, 30 días, L-V 09:00 a 18:00 solo de prueba).
+- `src/config/business.ts`: datos reales del negocio y contactos. Dirección, horario público y email siguen pendientes y ocultos.
+
+## Seguridad (diseño)
+- El público no tiene acceso directo a tablas. Escribe vía rutas del servidor con validación + anti-spam (honeypot, límite de frecuencia) usando la service role key (solo servidor).
+- Admin: Supabase Auth (enlace al correo), lista de personal en `staff`, RLS en todas las tablas. Sin contraseñas en el código.
+- Fotos de cotización: bucket privado, subida con URL firmada, máx. 4 por cotización (validado en servidor y en un trigger).
+- Doble reserva: índice único parcial `appointments_one_active_per_slot` + revalidación al enviar.
+
+## Reglas de negocio ya modeladas
+- Una solicitud de hora NO es una reserva confirmada: nace `pendiente`. Ocupa la hora hasta que se cancele.
+- Estados: pendiente, confirmada, en servicio, completada, cancelada. Rechazar = cancelada.
+- Notificaciones V1: solo visibilidad dentro de H&O Admin (contador de solicitudes nuevas). Email/push, después.
+
+## WhatsApp (futuro)
+Hoy: elección Diego/Cristóbal y mensaje prellenado. La respuesta automática con menú requiere WhatsApp Business Platform (API, con costo y verificación). Alternativa sin costo: respuestas rápidas y mensaje de bienvenida de la app WhatsApp Business. No hay automatización simulada.
