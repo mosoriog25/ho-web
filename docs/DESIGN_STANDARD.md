@@ -118,3 +118,8 @@ Antes de dar por terminada cualquier pantalla pública o pieza de copy, comproba
 3. ¿Cada animación pasó el filtro de movimiento (frecuencia, propósito, velocidad, función) y respeta `prefers-reduced-motion`?
 4. ¿Se ve como H&O (paleta e identidad vigentes) y no como una plantilla?
 5. ¿Hay algún contenido TEST, placeholder o marca de generador visible?
+
+## Contenido oficial entregado por H&O (NO reemplazar por copy genérico)
+- **Sección "Sobre nosotros"** (`src/components/About.tsx`, párrafo bajo el título "Tu auto en buenas manos"). Texto entregado directamente por H&O el 2026-10-04; es contenido real y aprobado, no placeholder. Debe conservarse **literalmente** (sin resumir ni reinterpretar), también durante el Visual/Immersive Pass; se puede cambiar su composición y movimiento, no sus palabras:
+  > Somos Diego Hofer y Cristóbal Hofer, hermanos y fundadores de HO Motors. Compartimos una pasión por el mundo automotriz y creamos este proyecto para entregar un servicio cercano, confiable y transparente. Nuestro objetivo es hacer más fácil todo lo relacionado con tu vehículo, acompañándote con soluciones simples, atención personalizada y compromiso en cada trabajo.
+- Cualquier cambio futuro a este texto requiere aprobación del Founder / H&O.

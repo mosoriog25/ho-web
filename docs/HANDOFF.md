@@ -230,6 +230,11 @@ Límites conocidos (no se resuelven en SQL): el índice único solo detecta mism
 ### Auditoría de motion ya hecha (2026-10-04, `find-animation-opportunities`, solo lectura; nada implementado)
 5 oportunidades detectadas en la landing actual, para considerar en esa fase: (1) diálogo Llamar/WhatsApp `ContactChooser.tsx:47` como hoja inferior en móvil y modal con escala en escritorio; (2) menú móvil `Header.tsx:90`, solo entrada; (3) FAQ `Faq.tsx:44` con `::details-content` e `interpolate-size`; (4) cambio de auto en `PairShowcase.tsx:15`; (5) confirmación tras enviar el formulario `ServiceForm.tsx:42`. Descartadas por ya existir o por función: pista del Antes/Después, más reveals/parallax, hover/press, barra móvil y entrada del hero. Defecto aparte: los hovers de `.sweep` no están limitados a `(hover:hover) and (pointer:fine)`.
 
+## Contenido oficial entregado por H&O (NO reemplazar por copy genérico)
+- **Sección "Sobre nosotros"** (`src/components/About.tsx`, párrafo bajo el título "Tu auto en buenas manos"). Texto entregado directamente por H&O el 2026-10-04; es contenido real y aprobado, no placeholder. Debe conservarse **literalmente** (sin resumir ni reinterpretar), también durante el Visual/Immersive Pass; se puede cambiar su composición y movimiento, no sus palabras:
+  > Somos Diego Hofer y Cristóbal Hofer, hermanos y fundadores de HO Motors. Compartimos una pasión por el mundo automotriz y creamos este proyecto para entregar un servicio cercano, confiable y transparente. Nuestro objetivo es hacer más fácil todo lo relacionado con tu vehículo, acompañándote con soluciones simples, atención personalizada y compromiso en cada trabajo.
+- Cualquier cambio futuro a este texto requiere aprobación del Founder / H&O.
+
 ## Decisiones del Founder (vigentes)
 - G1 con Magic Link; OTP de 6 dígitos queda preparado (`AUTH_METHOD`) pero depende de poder editar la plantilla de Supabase.
 - Agenda TEST para G2 (aprobada): lunes a viernes 09:00–18:00, bloques de 60 min, capacidad 1, mínimo 24 h, horizonte 30 días. Debe quedar **explícitamente marcada como TEST / no confirmada por H&O** y nunca mostrarse como horario comercial. Se carga por SQL que ejecuta el Founder.

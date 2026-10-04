@@ -16,7 +16,7 @@ export default function About() {
         <Reveal>
           <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[0.2em] text-gold-light"><Stripes /> Por qué elegir <span translate="no">H&amp;O</span></p>
           <h2 id="nosotros-t" className="mt-4 font-display text-[2.15rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem]">Tu auto en buenas manos</h2>
-          <p className="mt-5 max-w-[30rem] text-xl text-silver">Nos enfocamos en un servicio claro, honesto y de calidad, para que manejes tranquilo.</p>
+          <p className="mt-5 max-w-[30rem] text-xl text-silver">Somos Diego Hofer y Cristóbal Hofer, hermanos y fundadores de HO Motors. Compartimos una pasión por el mundo automotriz y creamos este proyecto para entregar un servicio cercano, confiable y transparente. Nuestro objetivo es hacer más fácil todo lo relacionado con tu vehículo, acompañándote con soluciones simples, atención personalizada y compromiso en cada trabajo.</p>
         </Reveal>
         <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:gap-x-10 sm:gap-y-9 lg:pt-4">
           {items.map(({ icon: Icon, title, text }, i) => (
