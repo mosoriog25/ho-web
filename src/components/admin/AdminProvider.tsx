@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "@phosphor-icons/react";
 
 export type AdminUser = "Diego" | "Cristóbal";
@@ -46,11 +46,29 @@ export default function AdminProvider({ children }: { children: React.ReactNode 
 
   const [t, setT] = useState<{ id: number; message: string; actions: ToastAction[] } | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const toast = useCallback((message: string, actions: ToastAction[] = []) => {
+  const lastSaveError = useRef(0);
+  const show = useCallback((message: string, actions: ToastAction[] = []) => {
     window.clearTimeout(timer.current);
     setT({ id: Date.now(), message, actions });
     timer.current = window.setTimeout(() => setT(null), 8000); // tiempo de sobra para leer y deshacer
   }, []);
+  // Si el cambio no se pudo guardar, no se muestra el aviso de "listo" que viene justo después.
+  const toast = useCallback(
+    (message: string, actions: ToastAction[] = []) => {
+      if (Date.now() - lastSaveError.current < 1000) return;
+      show(message, actions);
+    },
+    [show],
+  );
+
+  useEffect(() => {
+    const onErr = () => {
+      lastSaveError.current = Date.now();
+      show("No se pudo guardar el cambio en este navegador. Borra los datos de prueba y vuelve a intentar.");
+    };
+    window.addEventListener("ho-demo-save-error", onErr);
+    return () => window.removeEventListener("ho-demo-save-error", onErr);
+  }, [show]);
 
   const value = useMemo(() => ({ user, setUser, toast }), [user, setUser, toast]);
 

@@ -23,6 +23,8 @@ export default function Hero() {
           alt="Interior del taller H&O: una camioneta Mazda BT-50 y otro auto en el área de trabajo"
           fill
           priority
+          fetchPriority="high"
+          quality={55}
           sizes="(min-width:1024px) 60vw, 100vw"
           className="settle object-cover object-[70%_50%] saturate-[0.85]"
         />

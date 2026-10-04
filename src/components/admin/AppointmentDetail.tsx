@@ -80,7 +80,7 @@ export default function AppointmentDetail() {
             <button type="button" className={btnPrimary} onClick={() => void actions.confirm(a)}><CheckCircle size={26} weight="bold" aria-hidden="true" /> Confirmar hora</button>
             <div className="grid grid-cols-2 gap-3">
               <button type="button" className={btnOutline} onClick={() => setSheet("time")}><CalendarBlank size={22} aria-hidden="true" /> Cambiar hora</button>
-              <button type="button" className={btnDanger} onClick={() => setSheet("cancel")}><XCircle size={22} aria-hidden="true" /> No puedo</button>
+              <button type="button" className={btnDanger} onClick={() => setSheet("cancel")}><XCircle size={22} aria-hidden="true" /> Rechazar</button>
             </div>
           </>
         )}
@@ -101,10 +101,10 @@ export default function AppointmentDetail() {
           <a href={toTelHref(a.customer.phone)} className={btnOutline}><Phone size={22} weight="bold" aria-hidden="true" /> Llamar</a>
           <a href={customerWhatsAppUrl(a.customer.phone, msgHello(a.customer.name))} target="_blank" rel="noopener noreferrer" className={btnOutline}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /> WhatsApp</a>
         </div>
-        {closed && <Link href={`/admin/clientes/${encodeURIComponent(customerId(a))}`} className="mt-2 text-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>}
+        {closed && <Link href={`/admin/clientes/${encodeURIComponent(customerId(a))}`} className="mt-2 flex min-h-12 items-center justify-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>}
       </section>
 
-      {!closed && <Link href={`/admin/clientes/${encodeURIComponent(customerId(a))}`} className="text-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>}
+      {!closed && <Link href={`/admin/clientes/${encodeURIComponent(customerId(a))}`} className="flex min-h-12 items-center justify-center text-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>}
 
       <CancelSheet a={a} open={sheet === "cancel"} onClose={() => setSheet(null)} onDone={() => { setSheet(null); void actions.cancel(a); }} />
       <TimeSheet a={a} open={sheet === "time"} onClose={() => setSheet(null)} onPick={async (d, t) => { await actions.reschedule(a, d, t); setSheet(null); }} appointments={data.appointments} blocks={data.blocks} />
@@ -162,12 +162,12 @@ function TimeSheet({ a, open, onClose, onPick, appointments, blocks }: { a: Appo
               <button type="button" aria-label="Más días" disabled={(page + 1) * per >= days.length} onClick={() => setPage((p) => p + 1)} className="press inline-flex size-12 items-center justify-center rounded-md border border-gold/40 text-gold-light disabled:opacity-30">›</button>
             </div>
           </div>
-          <div role="radiogroup" aria-label="Día" className="mt-2 grid grid-cols-3 gap-2">
+          <div role="group" aria-label="Día" className="mt-2 grid grid-cols-3 gap-2">
             {days.slice(page * per, (page + 1) * per).map((d) => {
               const f = formatDayShort(d);
               const on = active === d;
               return (
-                <button key={d} type="button" role="radio" aria-checked={on} onClick={() => { setDate(d); setTime(undefined); }} className={`press flex min-h-[4.5rem] flex-col items-center justify-center rounded-md border ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40"}`}>
+                <button key={d} type="button" aria-pressed={on} onClick={() => { setDate(d); setTime(undefined); }} className={`press flex min-h-[4.5rem] flex-col items-center justify-center rounded-md border ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40"}`}>
                   <span className="text-sm font-semibold uppercase">{f.weekday}</span>
                   <span className="font-display text-xl font-bold leading-none">{f.day}</span>
                   <span className="text-sm">{f.month}</span>
@@ -178,9 +178,9 @@ function TimeSheet({ a, open, onClose, onPick, appointments, blocks }: { a: Appo
           {active && (
             <>
               <p className="mt-5 text-base font-semibold">Hora</p>
-              <div role="radiogroup" aria-label="Hora" className="mt-2 grid grid-cols-3 gap-2">
+              <div role="group" aria-label="Hora" className="mt-2 grid grid-cols-3 gap-2">
                 {av[active].map((t) => (
-                  <button key={t} type="button" role="radio" aria-checked={time === t} onClick={() => setTime(t)} className={`press min-h-14 rounded-md border font-display text-lg font-bold ${time === t ? "border-gold bg-gold text-navy-950" : "border-gold/40"}`}>{t}</button>
+                  <button key={t} type="button" aria-pressed={time === t} onClick={() => setTime(t)} className={`press min-h-14 rounded-md border font-display text-lg font-bold ${time === t ? "border-gold bg-gold text-navy-950" : "border-gold/40"}`}>{t}</button>
                 ))}
               </div>
             </>
@@ -200,9 +200,9 @@ function DoneSheet({ a, open, onClose, onDone }: { a: Appointment; open: boolean
     <Sheet open={open} onClose={onClose} title="Terminar trabajo">
       <p className="text-base text-silver">Esto queda en el historial de {a.vehicle.brand} {a.vehicle.model}. Puedes dejarlo en blanco.</p>
       <label htmlFor="d-work" className="mt-4 block text-base font-semibold">¿Qué se hizo? <span className="font-normal text-silver">(opcional)</span></label>
-      <textarea id="d-work" rows={3} value={work} onChange={(e) => setWork(e.target.value)} className={fieldCls + " py-3"} />
+      <textarea id="d-work" name="trabajo" rows={3} value={work} onChange={(e) => setWork(e.target.value)} className={fieldCls + " py-3"} />
       <label htmlFor="d-km" className="mt-4 block text-base font-semibold">Kilometraje <span className="font-normal text-silver">(opcional)</span></label>
-      <input id="d-km" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, "").slice(0, 7))} placeholder="Ej: 85000" className={fieldCls} />
+      <input id="d-km" name="kilometraje" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, "").slice(0, 7))} placeholder="Ej: 85000" className={fieldCls} />
       <button type="button" className={btnPrimary + " mt-5"} onClick={() => void onDone({ workDone: work.trim() || undefined, km: km ? +km : undefined })}>Guardar y terminar</button>
     </Sheet>
   );

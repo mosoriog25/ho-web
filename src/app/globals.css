@@ -116,3 +116,6 @@ details[open] .faq-plus { transform: rotate(45deg); }
   .sweep::before, .sweep .arrow, .faq-plus, .skip-link { transition: none; }
   .trace { animation: none; stroke-dashoffset: 0; }
 }
+
+/* H&O Admin como app: sin rebote de pantalla al llegar al final (iPhone y Android) */
+html:has(.admin-root) { overscroll-behavior-y: none; }

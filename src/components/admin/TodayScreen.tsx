@@ -16,8 +16,8 @@ export default function TodayScreen() {
   const { user } = useAdmin();
   const data = useAdminData();
   const actions = useAppointmentActions();
-  if (!data.ready) return <div className="h-96 animate-pulse rounded-md bg-ivory/5 motion-reduce:animate-none" aria-busy="true" aria-label="Cargando" />;
-
+  // Mientras se leen los datos locales se reserva el espacio (sin saltos de pantalla).
+  const ready = data.ready;
   const now = nowInZone(bookingRules.timezone);
   const pending = data.appointments.filter((a) => a.status === "pendiente").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const today = data.appointments.filter((a) => a.date === now.date && a.status !== "pendiente" && a.status !== "cancelada").sort((a, b) => a.time.localeCompare(b.time));
@@ -34,12 +34,14 @@ export default function TodayScreen() {
         <p className="rise mt-1 text-lg text-silver" style={{ "--i": 1 } as React.CSSProperties}>{cap(formatDateLong(now.date))}</p>
       </div>
 
-      {!hasAnything && (
+      {!ready && <div className="min-h-[26rem]" aria-busy="true" aria-label="Cargando…" />}
+
+      {ready && !hasAnything && (
         <EmptyState title="Todo tranquilo" text="Cuando alguien pida una hora o una cotización, lo verás aquí. Para probar el Admin, carga ejemplos desde tu nombre arriba a la derecha." />
       )}
 
       {/* ------------------------------------------------ solicitudes nuevas */}
-      {pending.length > 0 && (
+      {ready && pending.length > 0 && (
         <section aria-labelledby="nuevas" className="rise rounded-md border-2 border-gold p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
           <h2 id="nuevas" className="font-display text-2xl font-bold">
             {pending.length === 1 ? "1 solicitud nueva" : `${pending.length} solicitudes nuevas`}
@@ -64,7 +66,7 @@ export default function TodayScreen() {
       )}
 
       {/* ------------------------------------------------ agenda de hoy */}
-      <section aria-labelledby="hoy">
+      {ready && <section aria-labelledby="hoy">
         <div className="flex items-end justify-between gap-3">
           <h2 id="hoy" className="font-display text-2xl font-bold">Hoy</h2>
           <Link href="/admin/agenda" className="press inline-flex min-h-12 items-center gap-2 text-base font-bold text-gold-light">Ver agenda <ArrowRight size={18} aria-hidden="true" /></Link>
@@ -81,10 +83,10 @@ export default function TodayScreen() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* ------------------------------------------------ resumen corto */}
-      {(newQuotes > 0 || tomorrowCount > 0) && (
+      {ready && (newQuotes > 0 || tomorrowCount > 0) && (
         <section aria-label="Resumen" className="flex flex-col gap-3">
           {newQuotes > 0 && (
             <Link href="/admin/cotizaciones" className="press flex min-h-20 items-center gap-4 rounded-md border border-gold/30 bg-navy-900 px-4 hover:bg-navy-800">
@@ -103,7 +105,7 @@ export default function TodayScreen() {
         </section>
       )}
 
-      {hasAnything && pending.length === 0 && today.length === 0 && newQuotes === 0 && tomorrowCount === 0 && (
+      {ready && hasAnything && pending.length === 0 && today.length === 0 && newQuotes === 0 && tomorrowCount === 0 && (
         <p className="flex items-center gap-2 text-base text-silver"><Moon size={20} aria-hidden="true" /> No hay nada pendiente por ahora.</p>
       )}
     </div>

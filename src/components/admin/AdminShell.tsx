@@ -44,7 +44,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const isActive = (href: string) => (href === "/admin" ? path === "/admin" || path.startsWith("/admin/solicitud") : path.startsWith(href));
 
   return (
-    <div className="min-h-[100dvh] bg-navy-950 text-ivory lg:grid lg:grid-cols-[15rem_1fr]">
+    <div className="admin-root min-h-[100dvh] bg-navy-950 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-ivory lg:grid lg:grid-cols-[15rem_1fr]">
+      <a href="#contenido-admin" className="skip-link">Saltar al contenido</a>
       {/* ------------- barra lateral (solo escritorio) */}
       <aside className="hidden border-r border-gold/20 lg:block">
         <div className="sticky top-0 flex h-[100dvh] flex-col p-5">
@@ -56,7 +57,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             {nav.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} className={`press flex min-h-14 items-center gap-3 rounded-md px-4 text-lg font-semibold ${isActive(href) ? "bg-gold text-navy-950" : "hover:bg-navy-800"}`}>
                 <Icon size={26} weight={isActive(href) ? "fill" : "regular"} aria-hidden="true" className="shrink-0" /> {label}
-                {badge[href] > 0 && <span className="ml-auto grid min-w-7 place-items-center rounded-full bg-navy-950 px-2 text-sm font-bold text-gold-light">{badge[href]}</span>}
+                {badge[href] > 0 && <span className="ml-auto grid min-w-7 place-items-center rounded-full bg-navy-950 px-2 text-sm font-bold text-gold-light"><span className="sr-only">Nuevas: </span>{badge[href]}</span>}
               </Link>
             ))}
           </nav>
@@ -68,8 +69,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       <div className="min-w-0">
         {/* ------------- barra superior (móvil) */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gold/20 bg-navy-950/95 px-4 backdrop-blur-md lg:hidden">
-          <Link href="/admin" className="flex items-center gap-2.5">
+        <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between border-b border-gold/20 bg-navy-950/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+          <Link href="/admin" className="flex min-h-12 items-center gap-2.5">
             <Image src="/images/branding/badge.png" alt="" width={40} height={40} />
             <span className="font-display text-lg font-bold">H&amp;O Admin</span>
           </Link>
@@ -82,10 +83,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           MODO DEMO: datos de prueba, solo en este navegador.
         </p>
 
-        <main className="mx-auto w-full max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
+        <main id="contenido-admin" tabIndex={-1} className="mx-auto w-full max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
 
         {/* ------------- navegación inferior (móvil) */}
-        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-navy-950/95 backdrop-blur-md lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-navy-950/95 backdrop-blur-md lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
           <ul className="mx-auto grid max-w-2xl grid-cols-4">
             {nav.map(({ href, label, icon: Icon }) => {
               const on = isActive(href);

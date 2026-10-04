@@ -65,7 +65,7 @@ function QuoteCard({ q }: { q: Quote }) {
           <ul className="mt-3 grid grid-cols-4 gap-2" aria-label={`${q.photos.length} fotos`}>
             {q.photos.map((src, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <li key={i}><img src={src} alt="" className="aspect-square w-full rounded object-cover" /></li>
+              <li key={i}><img src={src} alt="" width={160} height={160} className="aspect-square w-full rounded object-cover" /></li>
             ))}
           </ul>
         ) : null}

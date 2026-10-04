@@ -19,6 +19,12 @@ export default function BeforeAfter({ before, after, label, priority = false }: 
   const pos = useRef(50);
   const dragging = useRef(false);
   const raf = useRef(0);
+  const stopped = useRef(false); // el usuario ya tomó el control: se cancela la pista animada
+
+  const stopHint = useCallback(() => {
+    stopped.current = true;
+    cancelAnimationFrame(raf.current);
+  }, []);
 
   const apply = useCallback((p: number) => {
     const v = Math.min(100, Math.max(0, p));
@@ -46,7 +52,7 @@ export default function BeforeAfter({ before, after, label, priority = false }: 
       io.disconnect();
       const t0 = performance.now();
       const step = (t: number) => {
-        if (dragging.current) return;
+        if (dragging.current || stopped.current) return;
         const k = Math.min(1, (t - t0) / 1400);
         apply(50 - Math.sin(k * Math.PI * 2) * 16 * (1 - k * 0.3));
         if (k < 1) raf.current = requestAnimationFrame(step);
@@ -68,7 +74,7 @@ export default function BeforeAfter({ before, after, label, priority = false }: 
         className="relative aspect-[5/4] w-full select-none overflow-hidden rounded-md border border-gold/40 bg-navy-900 [--pos:50%] [touch-action:pan-y] lg:aspect-[16/10]"
         onPointerDown={(e) => {
           dragging.current = true;
-          cancelAnimationFrame(raf.current);
+          stopHint();
           e.currentTarget.setPointerCapture(e.pointerId);
           fromPointer(e.clientX);
           knob.current?.focus({ preventScroll: true });
@@ -92,7 +98,9 @@ export default function BeforeAfter({ before, after, label, priority = false }: 
             aria-valuemax={100}
             aria-valuenow={50}
             aria-valuetext="Mitad antes, mitad después"
+            onFocus={stopHint}
             onKeyDown={(e) => {
+              stopHint();
               const big = e.shiftKey ? 20 : 5;
               if (e.key === "ArrowLeft" || e.key === "ArrowDown") apply(pos.current - big);
               else if (e.key === "ArrowRight" || e.key === "ArrowUp") apply(pos.current + big);

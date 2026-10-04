@@ -2,7 +2,7 @@ import { bookingRules } from "@/config/booking";
 import { computeAvailability } from "../availability";
 import { nowInZone } from "../chile-time";
 import { normalizePlate, validateAppointmentRequest, validateQuoteRequest } from "../validation";
-import { readStore, tryWriteStore, updateStore } from "./demo-store";
+import { readStore, tryWriteStore } from "./demo-store";
 import { HoApiError, type Appointment, type AppointmentRequest, type HoPublicApi, type Quote, type QuoteRequest } from "./types";
 
 // ============================================================================
@@ -56,7 +56,9 @@ export const demoApi: HoPublicApi = {
       createdAt: new Date().toISOString(),
       isDemo: true,
     };
-    updateStore((st) => ({ ...st, appointments: [...st.appointments, appt] }));
+    if (!tryWriteStore({ ...readStore(), appointments: [...readStore().appointments, appt] })) {
+      throw new HoApiError("unavailable", "No hay espacio para guardar la demo.");
+    }
     return { code: appt.code };
   },
 

@@ -48,7 +48,7 @@ export default function QuoteDetail() {
           <div className="mt-3 flex flex-col gap-2">
             <button type="button" onClick={() => setView(0)} aria-label="Ampliar foto 1" className="press group relative block overflow-hidden rounded-md border border-gold/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={first} alt="Foto 1" className="aspect-[4/3] w-full object-cover" />
+              <img src={first} alt="Foto 1" width={1280} height={960} className="aspect-[4/3] w-full object-cover" />
               <span className="absolute bottom-2 right-2 inline-flex min-h-10 items-center gap-1.5 rounded-md bg-navy-950/90 px-3 text-sm font-bold ring-1 ring-gold/60"><MagnifyingGlassPlus size={20} aria-hidden="true" /> Ampliar</span>
             </button>
             {rest.length > 0 && (
@@ -57,7 +57,7 @@ export default function QuoteDetail() {
                   <li key={i}>
                     <button type="button" onClick={() => setView(i + 1)} aria-label={`Ampliar foto ${i + 2}`} className="press block w-full overflow-hidden rounded-md border border-gold/30">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`Foto ${i + 2}`} className="aspect-square w-full object-cover" />
+                      <img src={src} alt={`Foto ${i + 2}`} width={320} height={320} className="aspect-square w-full object-cover" />
                     </button>
                   </li>
                 ))}
@@ -81,7 +81,7 @@ export default function QuoteDetail() {
       </section>
 
       <QuoteActions q={q} />
-      <Link href={`/admin/clientes/${encodeURIComponent(customerKey(q.customer.phone))}`} className="text-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>
+      <Link href={`/admin/clientes/${encodeURIComponent(customerKey(q.customer.phone))}`} className="flex min-h-12 items-center justify-center text-center text-base font-semibold text-gold-light underline underline-offset-4">Ver ficha del cliente</Link>
 
       <PhotoViewer photos={q.photos} index={view} onIndex={setView} onClose={() => setView(null)} label="Fotos de la cotización" />
     </div>

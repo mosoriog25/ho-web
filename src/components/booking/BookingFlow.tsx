@@ -125,6 +125,8 @@ export default function BookingFlow() {
         setD((p) => ({ ...p, time: undefined }));
         setFormError("Esa hora ya fue tomada. Elige otra, por favor.", 3);
         back(3);
+      } else if (err instanceof HoApiError && err.code === "unavailable") {
+        setFormError("No hay espacio para guardar esta prueba en el navegador. Borra los datos de prueba desde H&O Admin e inténtalo otra vez.");
       } else {
         setFormError("No pudimos enviar tu solicitud. Inténtalo otra vez o llámanos.");
       }
@@ -226,16 +228,16 @@ export default function BookingFlow() {
           <p className="mt-3 text-lg text-silver">Servicio elegido: <strong className="text-ivory">{service?.title}</strong></p>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Field id="b-plate" label="Patente" hint="Se usa para identificar tu auto." error={errors.plate}>
-              <input id="b-plate" value={d.plate} onChange={(e) => set("plate", e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="Ej: BBCD12" aria-invalid={!!errors.plate} aria-describedby={`b-plate-hint${errors.plate ? " b-plate-error" : ""}`} className={`${inputClass} font-bold tracking-widest`} />
+              <input id="b-plate" name="patente" value={d.plate} onChange={(e) => set("plate", e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="Ej: BBCD12" aria-invalid={!!errors.plate} aria-describedby={`b-plate-hint${errors.plate ? " b-plate-error" : ""}`} className={`${inputClass} font-bold tracking-widest`} />
             </Field>
             <Field id="b-year" label="Año" optional error={errors.year}>
-              <input id="b-year" value={d.year} onChange={(e) => set("year", e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="Ej: 2018" aria-invalid={!!errors.year} className={inputClass} />
+              <input id="b-year" name="anio" value={d.year} onChange={(e) => set("year", e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="Ej: 2018" aria-invalid={!!errors.year} className={inputClass} />
             </Field>
             <Field id="b-brand" label="Marca" error={errors.brand}>
-              <input id="b-brand" value={d.brand} onChange={(e) => set("brand", e.target.value)} autoComplete="off" placeholder="Ej: Toyota" aria-invalid={!!errors.brand} className={inputClass} />
+              <input id="b-brand" name="marca" value={d.brand} onChange={(e) => set("brand", e.target.value)} autoComplete="off" placeholder="Ej: Toyota" aria-invalid={!!errors.brand} className={inputClass} />
             </Field>
             <Field id="b-model" label="Modelo" error={errors.model}>
-              <input id="b-model" value={d.model} onChange={(e) => set("model", e.target.value)} autoComplete="off" placeholder="Ej: Hilux" aria-invalid={!!errors.model} className={inputClass} />
+              <input id="b-model" name="modelo" value={d.model} onChange={(e) => set("model", e.target.value)} autoComplete="off" placeholder="Ej: Hilux" aria-invalid={!!errors.model} className={inputClass} />
             </Field>
           </div>
           <StickyActions>
@@ -284,12 +286,12 @@ export default function BookingFlow() {
                   <button type="button" aria-label="Más días" disabled={(page + 1) * DAYS_PER_PAGE >= days.length} onClick={() => setPage((p) => p + 1)} className="press inline-flex size-12 items-center justify-center rounded-md border border-gold/40 text-gold-light disabled:opacity-30"><CaretRight size={22} /></button>
                 </div>
               </div>
-              <div role="radiogroup" aria-label="Día" className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
+              <div role="group" aria-label="Día" className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
                 {days.slice(page * DAYS_PER_PAGE, (page + 1) * DAYS_PER_PAGE).map((day) => {
                   const f = formatDayShort(day);
                   const on = activeDate === day;
                   return (
-                    <button key={day} type="button" role="radio" aria-checked={on} onClick={() => setD((p) => ({ ...p, date: day, time: undefined }))} className={`press flex min-h-20 flex-col items-center justify-center rounded-md border px-1 ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40 bg-navy-900 hover:border-gold"}`}>
+                    <button key={day} type="button" aria-pressed={on} onClick={() => setD((p) => ({ ...p, date: day, time: undefined }))} className={`press flex min-h-20 flex-col items-center justify-center rounded-md border px-1 ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40 bg-navy-900 hover:border-gold"}`}>
                       <span className="text-sm font-semibold uppercase tracking-wider">{f.weekday}</span>
                       <span className="font-display text-2xl font-bold leading-none">{f.day}</span>
                       <span className="text-sm">{f.month}</span>
@@ -301,11 +303,11 @@ export default function BookingFlow() {
               {activeDate && availability?.[activeDate] && (
                 <div className="mt-8">
                   <h2 className="text-lg font-semibold">Hora el {formatDateLong(activeDate)}</h2>
-                  <div role="radiogroup" aria-label="Hora" className="mt-3 grid grid-cols-3 gap-3">
+                  <div role="group" aria-label="Hora" className="mt-3 grid grid-cols-3 gap-3">
                     {availability[activeDate].map((t) => {
                       const on = d.time === t;
                       return (
-                        <button key={t} type="button" role="radio" aria-checked={on} onClick={() => set("time", t)} className={`press min-h-16 rounded-md border font-display text-xl font-bold ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40 bg-navy-900 hover:border-gold"}`}>
+                        <button key={t} type="button" aria-pressed={on} onClick={() => set("time", t)} className={`press min-h-16 rounded-md border font-display text-xl font-bold ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40 bg-navy-900 hover:border-gold"}`}>
                           {t}
                         </button>
                       );
@@ -332,24 +334,24 @@ export default function BookingFlow() {
           <div className="mt-6 rounded-md border border-gold/30 bg-navy-900 p-5">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-silver">Tu solicitud</p>
             <dl className="mt-3 grid gap-3 text-lg">
-              <Row k="Servicio" v={service?.title ?? ""} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(1)}>Cambiar</button>} />
-              <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(2)}>Cambiar</button>} />
-              <Row k="Hora" v={`${formatDateLong(d.date!)}, ${d.time}`} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(3)}>Cambiar</button>} />
+              <Row k="Servicio" v={service?.title ?? ""} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(1)}>Cambiar</button>} />
+              <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(2)}>Cambiar</button>} />
+              <Row k="Hora" v={`${formatDateLong(d.date!)}, ${d.time}`} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(3)}>Cambiar</button>} />
             </dl>
           </div>
 
           <div className="mt-6 grid gap-5">
             <Field id="b-name" label="Nombre" error={errors.name}>
-              <input id="b-name" value={d.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" aria-invalid={!!errors.name} className={inputClass} />
+              <input id="b-name" name="nombre" value={d.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" aria-invalid={!!errors.name} className={inputClass} />
             </Field>
             <Field id="b-phone" label="Teléfono" error={errors.phone}>
-              <input id="b-phone" type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+56 9 1234 5678" aria-invalid={!!errors.phone} className={inputClass} />
+              <input id="b-phone" name="telefono" type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+56 9 1234 5678" aria-invalid={!!errors.phone} className={inputClass} />
             </Field>
             <Field id="b-email" label="Correo" optional error={errors.email}>
-              <input id="b-email" type="email" inputMode="email" autoComplete="email" value={d.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errors.email} className={inputClass} />
+              <input id="b-email" name="correo" type="email" inputMode="email" autoComplete="email" value={d.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errors.email} className={inputClass} />
             </Field>
             <Field id="b-comment" label="¿Quieres contarnos algo?" optional>
-              <textarea id="b-comment" rows={3} maxLength={500} value={d.comment} onChange={(e) => set("comment", e.target.value)} className={`${inputClass} py-3`} />
+              <textarea id="b-comment" name="comentario" rows={3} maxLength={500} value={d.comment} onChange={(e) => set("comment", e.target.value)} className={`${inputClass} py-3`} />
             </Field>
           </div>
 

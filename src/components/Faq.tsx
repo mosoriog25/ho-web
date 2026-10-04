@@ -18,12 +18,12 @@ function items(): Item[] {
       a: (
         <>
           Puedes llamar o escribir por WhatsApp a Diego o a Cristóbal:
-          <ul className="mt-3 space-y-1">
+          <ul className="mt-2">
             {contacts.map((c) => (
-              <li key={c.id}>{c.name}: <a href={telHref(c)} className="font-semibold text-gold-light underline underline-offset-4">{c.phoneDisplay}</a></li>
+              <li key={c.id}>{c.name}: <a href={telHref(c)} className="inline-block py-2.5 font-semibold text-gold-light underline underline-offset-4">{c.phoneDisplay}</a></li>
             ))}
           </ul>
-          <span className="mt-3 block">También estamos en Instagram: <a href={business.instagramUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold-light underline underline-offset-4">{business.instagram}</a>.</span>
+          <span className="mt-1 block">También estamos en Instagram: <a href={business.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-block py-2.5 font-semibold text-gold-light underline underline-offset-4">{business.instagram}</a>.</span>
         </>
       ),
     },

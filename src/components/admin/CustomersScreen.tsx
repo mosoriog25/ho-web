@@ -20,7 +20,7 @@ export default function CustomersScreen() {
         <label htmlFor="buscar" className="sr-only">Buscar nombre, teléfono o patente</label>
         <div className="relative">
           <MagnifyingGlass size={26} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gold" aria-hidden="true" />
-          <input id="buscar" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, teléfono o patente" autoComplete="off" className="block min-h-16 w-full rounded-md border-2 border-gold/50 bg-navy-900 pl-14 pr-4 text-lg placeholder:text-silver/80 focus:border-gold" />
+          <input id="buscar" name="buscar" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, teléfono o patente" autoComplete="off" className="block min-h-16 w-full rounded-md border-2 border-gold/50 bg-navy-900 pl-14 pr-4 text-lg placeholder:text-silver/80 focus:border-gold" />
         </div>
       </div>
 

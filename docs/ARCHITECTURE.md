@@ -60,3 +60,12 @@ Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revision
 - **Preguntas frecuentes:** solo se muestran con las reservas encendidas, porque describen Agendar y Cotizar.
 - **WhatsApp:** mensaje inicial `WHATSAPP_INTRO` ("Hola, mi nombre es "). La respuesta automática con menú de servicios requiere WhatsApp Business Platform (futuro); la web no la simula.
 - **Atrás del teléfono:** `src/lib/step-history.ts` lo comparten `/agendar` y `/cotizar`.
+
+## PWA y robustez (Fase F)
+- **H&O Admin instalable:** manifiesto en `/admin/manifest.webmanifest` (`src/app/admin/manifest.webmanifest/route.ts`), alcance `/admin`, `display: standalone`, retrato, colores `#020B12`. Iconos en `public/pwa/` generados con `scripts/make-icons.cjs` a partir del sello oficial (`badge.png`, 512 px): 192, 512, maskable 512 (sello al 78% sobre azul marino) y apple-touch 180. El manifiesto solo se enlaza cuando el Admin está activo (modo demo hoy). La landing pública NO es una app.
+- **Sin service worker:** no se necesita para instalar y evita cachear datos o páginas por error. No hay modo sin conexión.
+- **iPhone:** `viewport-fit=cover`, estado de barra `black-translucent`, márgenes de zona segura arriba (notch/Dynamic Island), abajo y a los lados; la barra inferior respeta el área del gesto de inicio.
+- **Instalar en iPhone:** abrir `/admin` en Safari, Compartir, "Agregar a pantalla de inicio". **Android (Chrome):** menú, "Instalar aplicación" o "Agregar a pantalla de inicio".
+- **Un solo cuadro de contacto** (`ContactChooserProvider`) para Llamar/WhatsApp en toda la app. Un solo `IntersectionObserver` para las apariciones (`Reveal`).
+- **Imágenes:** `next/image` con AVIF/WebP; Hero con `fetchPriority=high` y calidad 55 (`next.config.ts`). Favicon de 64 px para no competir con el Hero.
+- **Fallas de la demo:** si el navegador no tiene espacio para guardar, `/agendar`, `/cotizar` y el Admin lo dicen en lenguaje simple (no se pierde nada en silencio). Páginas 404 y de error en español.

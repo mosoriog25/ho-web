@@ -30,7 +30,7 @@ export default function PhotoViewer({ photos, index, onIndex, onClose, label }: 
 
   const i = index ?? 0;
   return (
-    <dialog ref={ref} onClose={onClose} aria-label={label} className="m-0 h-[100dvh] max-h-none w-screen max-w-none bg-navy-950 p-0 text-ivory backdrop:bg-navy-950">
+    <dialog ref={ref} onClose={onClose} aria-label={label} className="m-0 h-[100dvh] max-h-none w-screen max-w-none overscroll-contain bg-navy-950 p-0 text-ivory backdrop:bg-navy-950">
       {open && (
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -39,7 +39,7 @@ export default function PhotoViewer({ photos, index, onIndex, onClose, label }: 
           </div>
           <div className="relative min-h-0 flex-1 overflow-auto [touch-action:pan-x_pan-y_pinch-zoom]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photos[i]} alt={`Foto ${i + 1} de ${photos.length}`} className="mx-auto h-full w-full object-contain" />
+            <img src={photos[i]} alt={`Foto ${i + 1} de ${photos.length}`} width={1280} height={960} className="mx-auto h-full w-full object-contain" />
           </div>
           {photos.length > 1 && (
             <div className="grid grid-cols-2 gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">

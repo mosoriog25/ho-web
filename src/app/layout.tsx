@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Inter } from "next/font/google";
 import "./globals.css";
+import { ContactChooserProvider } from "@/components/ContactChooser";
 import { business, contacts } from "@/config/business";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Inter (texto corrido) no se precarga: el Hero (LCP) es una imagen y la fuente de titulares (Archivo) sí se precarga.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", preload: false });
 const archivo = Archivo({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-archivo", display: "swap" });
 
 const title = "H&O Servicio Automotriz | Mantención y Reparación";
@@ -56,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es-CL" className={`${inter.variable} ${archivo.variable}`}>
       <body className="font-sans antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        {children}
+        <ContactChooserProvider>{children}</ContactChooserProvider>
       </body>
     </html>
   );

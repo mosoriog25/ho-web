@@ -12,7 +12,7 @@ export default function PairShowcase({ pairs }: { pairs: Pair[] }) {
   const p = pairs[i];
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-10">
-      <BeforeAfter key={p.id} before={p.before} after={p.after} label={`${p.title}, ${p.work}`} priority={i === 0} />
+      <BeforeAfter key={p.id} before={p.before} after={p.after} label={`${p.title}, ${p.work}`} />
       <div className="flex flex-col gap-5 lg:justify-center">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1" role="group" aria-label="Elegir auto">
           {pairs.map((x, n) => (

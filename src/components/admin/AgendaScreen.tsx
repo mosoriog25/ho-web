@@ -72,7 +72,7 @@ export default function AgendaScreen() {
           <button type="button" className={btnOutline + " mt-4"} onClick={() => void unblock(sched.dayBlock!.id, "El día")}><LockOpen size={22} aria-hidden="true" /> Desbloquear día</button>
         </div>
       ) : sched.closed ? (
-        <EmptyState title="Este día no se atiende" text="Según las reglas de prueba, no hay horas este día." />
+        <EmptyState title="Este día no hay atención" text="Los clientes no pueden pedir hora este día." />
       ) : (
         <>
           <ul className="flex flex-col gap-2.5">

@@ -169,7 +169,7 @@ export default function QuoteFlow() {
             <ul className="mt-4 grid grid-cols-4 gap-2">
               {photos.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <li key={p.id}><img src={p.dataUrl} alt={`Foto ${i + 1} enviada`} className="aspect-square w-full rounded object-cover" /></li>
+                <li key={p.id}><img src={p.dataUrl} alt={`Foto ${i + 1} enviada`} width={160} height={160} className="aspect-square w-full rounded object-cover" /></li>
               ))}
             </ul>
           )}
@@ -211,7 +211,8 @@ export default function QuoteFlow() {
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-base text-silver">¿Prefieres pedir una hora? <Link href="/agendar" className="font-semibold text-gold-light underline underline-offset-4">Agenda tu servicio</Link></p>
+          <p className="mt-8 text-base text-silver">¿Prefieres pedir una hora?</p>
+          <Link href="/agendar" className="inline-flex min-h-12 items-center text-lg font-semibold text-gold-light underline underline-offset-4">Agenda tu servicio</Link>
         </div>
       )}
 
@@ -229,7 +230,7 @@ export default function QuoteFlow() {
             {photos.map((p, i) => (
               <li key={p.id} className={`relative ${i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.dataUrl} alt={`Foto ${i + 1}`} className="aspect-[4/3] w-full rounded-md border border-gold/30 bg-navy-900 object-contain" />
+                <img src={p.dataUrl} alt={`Foto ${i + 1}`} width={640} height={480} className="aspect-[4/3] w-full rounded-md border border-gold/30 bg-navy-900 object-contain" />
                 <button type="button" onClick={() => removePhoto(p.id, i + 1)} aria-label={`Quitar foto ${i + 1}`} className="press absolute right-2 top-2 inline-flex size-12 items-center justify-center rounded-full bg-navy-950/90 text-ivory ring-1 ring-gold/60 hover:bg-gold hover:text-navy-950">
                   <X size={24} weight="bold" aria-hidden="true" />
                 </button>
@@ -241,7 +242,7 @@ export default function QuoteFlow() {
             {photos.length + pending < MAX_QUOTE_PHOTOS && (
               <li className={photos.length + pending === 0 ? "col-span-2" : ""}>
                 <label className={`press group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-gold/60 bg-navy-900 text-center hover:border-gold hover:bg-navy-800 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-light ${photos.length + pending === 0 ? "min-h-56 px-4" : "aspect-[4/3] px-2"}`}>
-                  <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+                  <input type="file" name="fotos" accept="image/*" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
                   {photos.length + pending === 0 ? <Camera size={56} weight="light" className="text-gold" aria-hidden="true" /> : <Plus size={36} weight="bold" className="text-gold" aria-hidden="true" />}
                   <span className={`font-display font-bold uppercase tracking-wide ${photos.length + pending === 0 ? "text-xl" : "text-base"}`}>{photos.length + pending === 0 ? "Agregar fotos" : "Agregar otra"}</span>
                   {photos.length + pending === 0 && <span className="px-2 text-base text-silver">Toca para sacar una foto o elegirla de tu galería</span>}
@@ -268,19 +269,19 @@ export default function QuoteFlow() {
           <p className="mt-3 text-lg text-silver">Estás cotizando: <strong className="text-ivory">{service?.title}</strong></p>
           <div className="mt-6 grid gap-5">
             <Field id="q-description" label="¿Qué necesitas?" hint="Cuéntalo con tus palabras, como se lo contarías a un amigo." error={errors.description}>
-              <textarea id="q-description" rows={5} maxLength={MAX_QUOTE_DESCRIPTION} value={d.description} onChange={(e) => set("description", e.target.value)} placeholder={example[d.serviceId ?? ""] ?? ""} aria-invalid={!!errors.description} aria-describedby={`q-description-hint${errors.description ? " q-description-error" : ""}`} className={`${inputClass} py-3`} />
+              <textarea id="q-description" name="descripcion" rows={5} maxLength={MAX_QUOTE_DESCRIPTION} value={d.description} onChange={(e) => set("description", e.target.value)} placeholder={example[d.serviceId ?? ""] ?? ""} aria-invalid={!!errors.description} aria-describedby={`q-description-hint${errors.description ? " q-description-error" : ""}`} className={`${inputClass} py-3`} />
               {d.description.length > MAX_QUOTE_DESCRIPTION - 300 && <p className="mt-1 text-right text-base text-silver">{d.description.length} de {MAX_QUOTE_DESCRIPTION}</p>}
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field id="q-brand" label="Marca" error={errors.brand}>
-                <input id="q-brand" value={d.brand} onChange={(e) => set("brand", e.target.value)} autoComplete="off" placeholder="Ej: Chevrolet" aria-invalid={!!errors.brand} className={inputClass} />
+                <input id="q-brand" name="marca" value={d.brand} onChange={(e) => set("brand", e.target.value)} autoComplete="off" placeholder="Ej: Chevrolet" aria-invalid={!!errors.brand} className={inputClass} />
               </Field>
               <Field id="q-model" label="Modelo" error={errors.model}>
-                <input id="q-model" value={d.model} onChange={(e) => set("model", e.target.value)} autoComplete="off" placeholder="Ej: Aveo" aria-invalid={!!errors.model} className={inputClass} />
+                <input id="q-model" name="modelo" value={d.model} onChange={(e) => set("model", e.target.value)} autoComplete="off" placeholder="Ej: Aveo" aria-invalid={!!errors.model} className={inputClass} />
               </Field>
             </div>
             <Field id="q-plate" label="Patente" optional hint="Si la tienes a mano." error={errors.plate}>
-              <input id="q-plate" value={d.plate} onChange={(e) => set("plate", e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="Ej: BBCD12" aria-invalid={!!errors.plate} aria-describedby={`q-plate-hint${errors.plate ? " q-plate-error" : ""}`} className={`${inputClass} font-bold tracking-widest`} />
+              <input id="q-plate" name="patente" value={d.plate} onChange={(e) => set("plate", e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="Ej: BBCD12" aria-invalid={!!errors.plate} aria-describedby={`q-plate-hint${errors.plate ? " q-plate-error" : ""}`} className={`${inputClass} font-bold tracking-widest`} />
             </Field>
           </div>
           <StickyActions>
@@ -301,7 +302,7 @@ export default function QuoteFlow() {
               <ul className="mt-3 grid grid-cols-4 gap-2">
                 {photos.map((p, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <li key={p.id}><img src={p.dataUrl} alt={`Foto ${i + 1}`} className="aspect-square w-full rounded object-cover" /></li>
+                  <li key={p.id}><img src={p.dataUrl} alt={`Foto ${i + 1}`} width={160} height={160} className="aspect-square w-full rounded object-cover" /></li>
                 ))}
               </ul>
             )}
@@ -309,10 +310,10 @@ export default function QuoteFlow() {
           </div>
           <div className="mt-6 grid gap-5">
             <Field id="q-name" label="Tu nombre" error={errors.name}>
-              <input id="q-name" value={d.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" aria-invalid={!!errors.name} className={inputClass} />
+              <input id="q-name" name="nombre" value={d.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" aria-invalid={!!errors.name} className={inputClass} />
             </Field>
             <Field id="q-phone" label="Tu teléfono" hint="Para contactarte." error={errors.phone}>
-              <input id="q-phone" type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+56 9 1234 5678" aria-invalid={!!errors.phone} aria-describedby={`q-phone-hint${errors.phone ? " q-phone-error" : ""}`} className={inputClass} />
+              <input id="q-phone" name="telefono" type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+56 9 1234 5678" aria-invalid={!!errors.phone} aria-describedby={`q-phone-hint${errors.phone ? " q-phone-error" : ""}`} className={inputClass} />
             </Field>
           </div>
           {formError && <p role="alert" className="mt-5 rounded-md border border-[#ff9b8f]/60 bg-[#ff9b8f]/10 p-4 text-base font-semibold text-[#ffb3a8]">{formError}</p>}

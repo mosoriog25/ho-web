@@ -47,7 +47,7 @@ export default function Contact() {
             {contacts.map((c) => (
               <li key={c.id} className="border-t-2 border-gold/70 bg-navy-900 p-5">
                 <p className={label}>{c.name}</p>
-                <a href={telHref(c)} className="mt-1 block font-display text-2xl font-bold hover:text-gold-light sm:text-[1.7rem]">{c.phoneDisplay}</a>
+                <a href={telHref(c)} className="mt-1 flex min-h-12 items-center font-display text-2xl font-bold hover:text-gold-light sm:text-[1.7rem]">{c.phoneDisplay}</a>
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <a href={telHref(c)} className="press flex min-h-14 items-center justify-center gap-2 rounded-md border-2 border-gold/80 text-base font-bold hover:bg-gold hover:text-navy-950">
                     <Phone size={22} weight="bold" aria-hidden="true" /> Llamar

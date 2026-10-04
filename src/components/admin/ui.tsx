@@ -77,10 +77,17 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
-      className="m-auto max-h-[92dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-md border border-gold/40 bg-navy-900 p-0 text-ivory shadow-2xl shadow-black/60 backdrop:bg-navy-950/80 backdrop:backdrop-blur-sm max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      className="m-auto max-h-[92dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-md border border-gold/40 bg-navy-900 p-0 text-ivory shadow-2xl shadow-black/60 backdrop:bg-navy-950/80 backdrop:backdrop-blur-sm max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
     >
       {open && (
-        <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+        <div
+          className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6"
+          onFocusCapture={(e) => {
+            // Con el teclado del teléfono abierto, el campo enfocado se acerca al centro para no quedar tapado.
+            const t = e.target as HTMLElement;
+            if (t.matches("input, textarea, select")) window.setTimeout(() => t.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+          }}
+        >
           <div className="flex items-start justify-between gap-4">
             <h2 className="font-display text-xl font-bold">{title}</h2>
             <button type="button" onClick={onClose} aria-label="Cerrar" className="press -mr-2 -mt-2 inline-flex size-12 shrink-0 items-center justify-center rounded-md text-silver hover:text-gold-light"><X size={24} /></button>
