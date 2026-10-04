@@ -48,3 +48,15 @@ Ruta pública `/cotizar` (4 pasos: qué cotizar, fotos, descripción y auto, dat
 - **Producción (pendiente):** el servidor entrega una URL firmada de subida por foto (bucket privado `quote-photos`); el navegador sube el JPEG ya comprimido y luego envía la cotización con las rutas. El Admin lee con URLs firmadas de lectura. El contrato `HoPublicApi.requestQuote` no cambia.
 - **Admin:** `/admin/cotizaciones` (lista con miniaturas) y `/admin/cotizaciones/[id]` (fotos grandes, visor a pantalla completa con flechas y pellizcar para ampliar, llamar, WhatsApp y cambio de estado).
 - **Atrás del teléfono:** el flujo usa el historial del navegador; el botón "atrás" vuelve al paso anterior sin perder datos.
+
+## Landing pública (Fase E)
+Orden: Hero, "¿Qué necesita tu auto?", Servicios, Antes y después (+ revisiones técnicas), Por qué H&O, [Reseñas], [Preguntas frecuentes], Contacto. Las secciones se unen con un corte diagonal y un hilo dorado (eco de las barras del logo).
+
+- **Un solo punto para Agendar y Cotizar:** `src/components/ActionLink.tsx` + `src/lib/ctas.ts`. Con las reservas encendidas llevan a `/agendar` y `/cotizar` (con `?servicio=...` para entrar con el servicio ya elegido). Apagadas (producción por defecto), Agendar baja al formulario de contacto y Cotizar abre WhatsApp.
+- **Servicios:** `src/config/services.ts` decide los botones de cada fila (pedir hora, cotizar, hablar con H&O).
+- **¿Qué necesita tu auto?:** `src/config/needs.ts`. Son problemas de la persona, no servicios nuevos; cada uno apunta a un flujo real y se valida contra las capacidades de los servicios (falla en desarrollo si no coincide).
+- **Antes y después:** `src/components/BeforeAfter.tsx` (slider táctil y con teclado) y los pares reales en `src/components/Gallery.tsx`. Solo existen Volkswagen y Chevrolet Aveo.
+- **Reseñas:** `src/config/reviews.ts`. Vacío = la sección no se muestra. Se llena solo con reseñas reales.
+- **Preguntas frecuentes:** solo se muestran con las reservas encendidas, porque describen Agendar y Cotizar.
+- **WhatsApp:** mensaje inicial `WHATSAPP_INTRO` ("Hola, mi nombre es "). La respuesta automática con menú de servicios requiere WhatsApp Business Platform (futuro); la web no la simula.
+- **Atrás del teléfono:** `src/lib/step-history.ts` lo comparten `/agendar` y `/cotizar`.

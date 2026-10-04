@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, CaretRight, PaperPlaneTilt, Plus, X } from "@phosphor-icons/react";
 import ServiceIcon from "../ServiceIcon";
@@ -9,12 +10,12 @@ import { Field, Progress, StickyActions, ghostBtn, inputClass, primaryBtn } from
 import { quotableServices, serviceById, type ServiceId } from "@/config/services";
 import { getPublicApi, HoApiError } from "@/lib/data";
 import { photoErrorText, PhotoError, prepareQuotePhoto } from "@/lib/photos";
+import { useStepHistory } from "@/lib/step-history";
 import { isValidPhone, isValidPlate, MAX_QUOTE_DESCRIPTION, MAX_QUOTE_PHOTOS, validateQuoteRequest } from "@/lib/validation";
 
 type Photo = { id: string; dataUrl: string };
 type Draft = { serviceId?: ServiceId; description: string; brand: string; model: string; plate: string; name: string; phone: string };
 const empty: Draft = { description: "", brand: "", model: "", plate: "", name: "", phone: "" };
-type Step = 1 | 2 | 3 | 4 | "done";
 
 // Orden pensado para el cliente: carrocería primero (es lo que más se cotiza con fotos).
 const order: Record<string, number> = { "carroceria-pintura": 0, reparaciones: 1, consignacion: 2 };
@@ -27,14 +28,22 @@ const titleFor = (id?: ServiceId) => (id === "consignacion" ? "Muéstranos tu au
 
 export default function QuoteFlow() {
   const api = useMemo(() => getPublicApi(), []);
-  const [step, setStep] = useState<Step>(1);
-  const [d, setD] = useState<Draft>(empty);
+  // /cotizar?servicio=carroceria-pintura entra directo al paso de las fotos.
+  const sp = useSearchParams();
+  const preset = useMemo(() => {
+    const s = serviceById(sp.get("servicio") ?? "");
+    return s?.quotable ? s : undefined;
+  }, [sp]);
+  const { step, push, back, finish } = useStepHistory(preset ? 2 : 1);
+  const [d, setD] = useState<Draft>(() => (preset ? { ...empty, serviceId: preset.id } : empty));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [pending, setPending] = useState(0);
   const [photoMsg, setPhotoMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [fe, setFe] = useState<{ step: number | string; msg: string } | null>(null);
+  const formError = fe && fe.step === step ? fe.msg : null; // el aviso solo se ve en el paso donde ocurrió
+  const setFormError = (msg: string | null, atStep: number | string = step) => setFe(msg ? { step: atStep, msg } : null);
   const [code, setCode] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const service = d.serviceId ? serviceById(d.serviceId) : undefined;
@@ -44,25 +53,6 @@ export default function QuoteFlow() {
     setD((p) => ({ ...p, [k]: v }));
     if (errors[k as string]) setErrors((p) => ({ ...p, [k as string]: "" }));
   };
-
-  // ------------------------------------------------------------- historial: el botón "atrás" del teléfono vuelve al paso anterior
-  useEffect(() => {
-    window.history.replaceState({ ...(window.history.state ?? {}), hoStep: 1 }, "");
-    const onPop = (e: PopStateEvent) => {
-      const s = e.state?.hoStep;
-      setStep(s === 2 || s === 3 || s === 4 ? s : 1);
-      setFormError(null);
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
-  const forward = useCallback((s: 2 | 3 | 4) => {
-    window.history.pushState({ hoStep: s }, "");
-    setStep(s);
-    setFormError(null);
-  }, []);
-  const back = () => window.history.back();
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
@@ -112,7 +102,7 @@ export default function QuoteFlow() {
     setErrors(er);
     const first = Object.keys(er)[0];
     if (first) return document.getElementById(`q-${first}`)?.focus();
-    forward(4);
+    push(4);
   }
 
   async function submit(e: React.FormEvent) {
@@ -141,8 +131,7 @@ export default function QuoteFlow() {
     try {
       const res = await api.requestQuote(req);
       setCode(res.code);
-      window.history.replaceState({ ...(window.history.state ?? {}), hoStep: "done" }, "");
-      setStep("done");
+      finish();
     } catch (err) {
       setFormError(
         err instanceof HoApiError && err.code === "unavailable"
@@ -211,7 +200,7 @@ export default function QuoteFlow() {
           <ul className="mt-6 flex flex-col gap-3">
             {services.map((s) => (
               <li key={s.id}>
-                <button type="button" onClick={() => { set("serviceId", s.id); forward(2); }} className="press group flex min-h-24 w-full items-center gap-5 rounded-md border border-gold/30 bg-navy-900 px-5 py-4 text-left hover:border-gold hover:bg-navy-800">
+                <button type="button" onClick={() => { set("serviceId", s.id); push(2); }} className="press group flex min-h-24 w-full items-center gap-5 rounded-md border border-gold/30 bg-navy-900 px-5 py-4 text-left hover:border-gold hover:bg-navy-800">
                   <span className="text-gold transition-colors group-hover:text-gold-light"><ServiceIcon name={s.icon} size={60} iconSize={28} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-display text-xl font-bold uppercase tracking-wide">{s.title}</span>
@@ -265,10 +254,10 @@ export default function QuoteFlow() {
           {photos.length >= MAX_QUOTE_PHOTOS && <p className="text-base text-silver">Ya tienes las 4 fotos. Para cambiar una, quítala y agrega otra.</p>}
 
           <StickyActions>
-            <button type="button" disabled={pending > 0} onClick={() => forward(3)} className={primaryBtn}>
+            <button type="button" disabled={pending > 0} onClick={() => push(3)} className={primaryBtn}>
               {photos.length === 0 ? "Continuar sin fotos" : "Continuar"} <ArrowRight size={22} weight="bold" aria-hidden="true" />
             </button>
-            <button type="button" onClick={back} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Cambiar lo que cotizo</button>
+            <button type="button" onClick={() => back(1)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Cambiar lo que cotizo</button>
           </StickyActions>
         </div>
       )}
@@ -296,7 +285,7 @@ export default function QuoteFlow() {
           </div>
           <StickyActions>
             <button type="submit" className={primaryBtn}>Continuar <ArrowRight size={22} weight="bold" aria-hidden="true" /></button>
-            <button type="button" onClick={back} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a las fotos</button>
+            <button type="button" onClick={() => back(2)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a las fotos</button>
           </StickyActions>
         </form>
       )}
@@ -330,7 +319,7 @@ export default function QuoteFlow() {
           <p className="mt-5 text-base text-silver">H&amp;O revisará la información y se pondrá en contacto contigo. Usaremos tus datos solo para gestionar tu cotización.</p>
           <StickyActions>
             <button type="submit" disabled={sending} className={primaryBtn}><PaperPlaneTilt size={22} weight="bold" aria-hidden="true" /> {sending ? "Enviando…" : "Enviar cotización"}</button>
-            <button type="button" onClick={back} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver</button>
+            <button type="button" onClick={() => back(3)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver</button>
           </StickyActions>
         </form>
       )}

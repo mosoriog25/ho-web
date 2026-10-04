@@ -13,6 +13,9 @@ export const business = {
   schedule: "",
 };
 
+/** Primer mensaje de WhatsApp: la persona completa su nombre. La automatización con menú de servicios requiere WhatsApp Business Platform (futuro). */
+export const WHATSAPP_INTRO = "Hola, mi nombre es ";
+
 export type Contact = {
   id: string;
   name: string;

@@ -39,12 +39,13 @@ body {
 /* Reveal al entrar en pantalla (jerarquía: guía la lectura de arriba hacia abajo) */
 .reveal { opacity: 0; transform: translateY(16px); transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1); }
 .reveal.is-visible { opacity: 1; transform: none; }
-html:not(.js) .reveal { opacity: 1; transform: none; }
+/* Sin JavaScript no hay observador: el contenido debe verse igual */
+@media (scripting: none) { .reveal { opacity: 1; transform: none; } }
 
 /* Entrada del hero, escalonada */
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .9s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
-@keyframes settle { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0.55; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 .settle { animation: settle 1.6s cubic-bezier(.16,1,.3,1) both; }
 
 /* Subrayado dorado de la navegación */
@@ -69,3 +70,49 @@ html:not(.js) .reveal { opacity: 1; transform: none; }
 
 /* Los títulos reciben foco programático al cambiar de paso; no necesitan anillo visible */
 [tabindex="-1"]:focus-visible { outline: none; }
+
+/* ======================== Fase E: experiencia pública ======================== */
+html { color-scheme: dark; }
+body { -webkit-tap-highlight-color: rgb(215 168 93 / 0.18); }
+a, button, summary, label, [role="radio"], [role="slider"] { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
+
+/* Enlace "saltar al contenido": visible solo con el teclado */
+.skip-link { position: fixed; left: 1rem; top: 0.75rem; z-index: 100; transform: translateY(-200%); background: var(--color-gold); color: var(--color-navy-950); padding: 0.75rem 1rem; border-radius: 0.375rem; font-weight: 700; transition: transform 0.2s ease; }
+.skip-link:focus-visible { transform: none; }
+
+/* Corte diagonal entre secciones: eco de las barras "////" del logo, con un hilo dorado */
+.diag {
+  height: clamp(2.25rem, 5.5vw, 5rem);
+  background: linear-gradient(to bottom left,
+    var(--a) calc(50% - 0.5px), var(--color-gold) calc(50% - 0.5px) calc(50% + 0.5px), var(--b) calc(50% + 0.5px));
+}
+.diag.flip { background: linear-gradient(to bottom right,
+    var(--a) calc(50% - 0.5px), var(--color-gold) calc(50% - 0.5px) calc(50% + 0.5px), var(--b) calc(50% + 0.5px)); }
+
+/* Filas tocables: el dorado entra desde la izquierda al tocar o pasar el cursor */
+.sweep { position: relative; isolation: isolate; overflow: hidden; }
+.sweep::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(215 168 93 / 0.12); transform: scaleX(0); transform-origin: left; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.sweep:hover::before, .sweep:focus-visible::before, .sweep:active::before { transform: scaleX(1); }
+.sweep .arrow { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.sweep:hover .arrow, .sweep:focus-visible .arrow { transform: translateX(6px); }
+
+/* Preguntas frecuentes */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .faq-plus { transform: rotate(45deg); }
+.faq-plus { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Franja horizontal con "snap": sin barra visible, se desliza con el dedo */
+.snap-strip { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.snap-strip::-webkit-scrollbar { display: none; }
+
+/* Línea dorada que se dibuja una vez en el hero */
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.trace { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep::before, .sweep .arrow, .faq-plus, .skip-link { transition: none; }
+  .trace { animation: none; stroke-dashoffset: 0; }
+}

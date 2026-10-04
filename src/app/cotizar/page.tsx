@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import FlowShell from "@/components/booking/FlowShell";
 import QuoteFlow from "@/components/quote/QuoteFlow";
@@ -16,7 +17,9 @@ export default function CotizarPage() {
   return (
     <FlowShell demoNote="MODO DEMO: tu cotización y tus fotos se guardan solo en este navegador y no llegan a H&O.">
       {bookingEnabled ? (
-        <QuoteFlow />
+        <Suspense fallback={<div className="h-96 animate-pulse rounded-md bg-ivory/5 motion-reduce:animate-none" aria-busy="true" aria-label="Cargando…" />}>
+          <QuoteFlow />
+        </Suspense>
       ) : (
         <div>
           <h1 className="font-display text-[2rem] font-bold leading-[1.1] sm:text-4xl">Pronto podrás cotizar aquí</h1>

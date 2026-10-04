@@ -122,7 +122,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </div>
 
         <p className="mt-6 text-base font-semibold text-silver">¿Algo no funciona?</p>
-        <div className="mt-2"><ContactChooser kind="whatsapp" className={btnOutline}>Escribir por WhatsApp</ContactChooser></div>
+        <div className="mt-2"><ContactChooser kind="whatsapp" message="Hola, necesito ayuda con H&O Admin." className={btnOutline}>Escribir por WhatsApp</ContactChooser></div>
       </Sheet>
     </div>
   );

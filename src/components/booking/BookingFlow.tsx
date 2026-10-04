@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, CheckCircle, PaperPlaneTilt } from "@phosphor-icons/react";
 import ServiceIcon from "../ServiceIcon";
@@ -9,6 +10,7 @@ import { Field, Progress, StickyActions, ghostBtn, inputClass, primaryBtn } from
 import { bookableServices, serviceById, type ServiceId } from "@/config/services";
 import { formatDateLong, formatDayShort } from "@/lib/chile-time";
 import { getPublicApi, HoApiError, type Availability } from "@/lib/data";
+import { useStepHistory } from "@/lib/step-history";
 import { formatPlate, isValidEmail, isValidPhone, isValidPlate, validateAppointmentRequest } from "@/lib/validation";
 
 type Draft = {
@@ -29,17 +31,23 @@ const empty: Draft = { brand: "", model: "", year: "", plate: "", name: "", phon
 const TITLES = ["¿Qué necesitas?", "Cuéntanos de tu auto", "Elige día y hora", "Tus datos"];
 const DAYS_PER_PAGE = 6;
 
-type Step = 1 | 2 | 3 | 4 | "done";
-
 export default function BookingFlow() {
-  const [step, setStep] = useState<Step>(1);
-  const [d, setD] = useState<Draft>(empty);
+  // /agendar?servicio=mantencion entra directo al paso del auto, con el servicio ya elegido.
+  const sp = useSearchParams();
+  const preset = useMemo(() => {
+    const s = serviceById(sp.get("servicio") ?? "");
+    return s?.bookable ? s : undefined;
+  }, [sp]);
+  const { step, push, back, finish } = useStepHistory(preset ? 2 : 1);
+  const [d, setD] = useState<Draft>(() => (preset ? { ...empty, serviceId: preset.id } : empty));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [page, setPage] = useState(0);
   const [sending, setSending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [fe, setFe] = useState<{ step: number | string; msg: string } | null>(null);
+  const formError = fe && fe.step === step ? fe.msg : null; // el aviso solo se ve en el paso donde ocurrió
+  const setFormError = (msg: string | null, atStep: number | string = step) => setFe(msg ? { step: atStep, msg } : null);
   const [code, setCode] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const api = useMemo(() => getPublicApi(), []);
@@ -48,11 +56,6 @@ export default function BookingFlow() {
     setD((p) => ({ ...p, [k]: v }));
     if (errors[k as string]) setErrors((p) => ({ ...p, [k as string]: "" }));
   };
-
-  const go = useCallback((s: Step) => {
-    setStep(s);
-    setFormError(null);
-  }, []);
 
   // Foco en el título de cada paso: lectores de pantalla y teclado saben dónde están.
   useEffect(() => {
@@ -85,7 +88,7 @@ export default function BookingFlow() {
     setErrors(er);
     const first = Object.keys(er)[0];
     if (first) return document.getElementById(`b-${first}`)?.focus();
-    go(3);
+    push(3);
   }
 
   async function submitAll(e: React.FormEvent) {
@@ -116,12 +119,12 @@ export default function BookingFlow() {
     try {
       const res = await api.requestAppointment(req);
       setCode(res.code);
-      go("done");
+      finish();
     } catch (err) {
       if (err instanceof HoApiError && err.code === "slot_taken") {
         setD((p) => ({ ...p, time: undefined }));
-        go(3);
-        setFormError("Esa hora ya fue tomada. Elige otra, por favor.");
+        setFormError("Esa hora ya fue tomada. Elige otra, por favor.", 3);
+        back(3);
       } else {
         setFormError("No pudimos enviar tu solicitud. Inténtalo otra vez o llámanos.");
       }
@@ -190,7 +193,7 @@ export default function BookingFlow() {
                   type="button"
                   onClick={() => {
                     set("serviceId", s.id);
-                    go(2);
+                    push(2);
                   }}
                   className="press group flex min-h-24 w-full items-center gap-5 rounded-md border border-gold/30 bg-navy-900 px-5 py-4 text-left hover:border-gold hover:bg-navy-800"
                 >
@@ -237,7 +240,7 @@ export default function BookingFlow() {
           </div>
           <StickyActions>
             <button type="submit" className={primaryBtn}>Continuar <ArrowRight size={22} weight="bold" aria-hidden="true" /></button>
-            <button type="button" onClick={() => go(1)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Cambiar servicio</button>
+            <button type="button" onClick={() => back(1)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Cambiar servicio</button>
           </StickyActions>
         </form>
       )}
@@ -314,11 +317,11 @@ export default function BookingFlow() {
           )}
 
           <StickyActions>
-            <button type="button" disabled={!activeDate || !d.time} onClick={() => { setD((p) => ({ ...p, date: activeDate })); go(4); }} className={primaryBtn}>
+            <button type="button" disabled={!activeDate || !d.time} onClick={() => { setD((p) => ({ ...p, date: activeDate })); push(4); }} className={primaryBtn}>
               Continuar <ArrowRight size={22} weight="bold" aria-hidden="true" />
             </button>
             {!d.time && availability && days.length > 0 && <p className="mt-2 text-center text-base text-silver">Elige una hora para continuar.</p>}
-            <button type="button" onClick={() => go(2)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a mi auto</button>
+            <button type="button" onClick={() => back(2)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a mi auto</button>
           </StickyActions>
         </div>
       )}
@@ -329,9 +332,9 @@ export default function BookingFlow() {
           <div className="mt-6 rounded-md border border-gold/30 bg-navy-900 p-5">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-silver">Tu solicitud</p>
             <dl className="mt-3 grid gap-3 text-lg">
-              <Row k="Servicio" v={service?.title ?? ""} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => go(1)}>Cambiar</button>} />
-              <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => go(2)}>Cambiar</button>} />
-              <Row k="Hora" v={`${formatDateLong(d.date!)}, ${d.time}`} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => go(3)}>Cambiar</button>} />
+              <Row k="Servicio" v={service?.title ?? ""} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(1)}>Cambiar</button>} />
+              <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(2)}>Cambiar</button>} />
+              <Row k="Hora" v={`${formatDateLong(d.date!)}, ${d.time}`} action={<button type="button" className="text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(3)}>Cambiar</button>} />
             </dl>
           </div>
 
@@ -357,7 +360,7 @@ export default function BookingFlow() {
             <button type="submit" disabled={sending} className={primaryBtn}>
               <PaperPlaneTilt size={22} weight="bold" aria-hidden="true" /> {sending ? "Enviando…" : "Enviar solicitud"}
             </button>
-            <button type="button" onClick={() => go(3)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a la hora</button>
+            <button type="button" onClick={() => back(3)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a la hora</button>
           </StickyActions>
         </form>
       )}

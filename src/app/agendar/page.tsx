@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import FlowShell from "@/components/booking/FlowShell";
 import BookingFlow from "@/components/booking/BookingFlow";
@@ -16,7 +17,9 @@ export default function AgendarPage() {
   return (
     <FlowShell>
       {bookingEnabled ? (
-        <BookingFlow />
+        <Suspense fallback={<div className="h-96 animate-pulse rounded-md bg-ivory/5 motion-reduce:animate-none" aria-busy="true" aria-label="Cargando…" />}>
+          <BookingFlow />
+        </Suspense>
       ) : (
         <div>
           <h1 className="font-display text-[2rem] font-bold leading-[1.1] sm:text-4xl">Pronto podrás pedir tu hora aquí</h1>

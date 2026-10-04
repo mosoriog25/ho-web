@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { List, Phone, X } from "@phosphor-icons/react";
+import { CalendarCheck, Camera, List, Phone, WhatsappLogo, X } from "@phosphor-icons/react";
 import Logo from "./Logo";
+import ActionLink from "./ActionLink";
 import ContactChooser from "./ContactChooser";
+import { bookingEnabled } from "@/config/booking";
 import { navLinks } from "@/config/business";
 
 export default function Header() {
@@ -51,12 +53,20 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-3">
-            <ContactChooser
-              kind="call"
-              className="press hidden min-h-12 items-center gap-2.5 rounded-md bg-gold px-6 text-[0.95rem] font-bold text-navy-950 hover:bg-gold-light lg:inline-flex"
-            >
-              <Phone size={20} weight="fill" aria-hidden="true" /> Contáctanos
-            </ContactChooser>
+            {bookingEnabled ? (
+              <>
+                <ContactChooser kind="call" ariaLabel="Llamar a H&O" className="press hidden size-12 items-center justify-center rounded-md border border-gold/60 text-gold-light hover:bg-gold hover:text-navy-950 lg:inline-flex">
+                  <Phone size={22} weight="bold" aria-hidden="true" />
+                </ContactChooser>
+                <ActionLink kind="agendar" className="press hidden min-h-12 items-center gap-2.5 rounded-md bg-gold px-6 text-[0.95rem] font-bold text-navy-950 hover:bg-gold-light lg:inline-flex">
+                  <CalendarCheck size={20} weight="bold" aria-hidden="true" /> Agendar servicio
+                </ActionLink>
+              </>
+            ) : (
+              <ContactChooser kind="call" className="press hidden min-h-12 items-center gap-2.5 rounded-md bg-gold px-6 text-[0.95rem] font-bold text-navy-950 hover:bg-gold-light lg:inline-flex">
+                <Phone size={20} weight="fill" aria-hidden="true" /> Contáctanos
+              </ContactChooser>
+            )}
             <ContactChooser
               kind="call"
               ariaLabel="Llamar a H&O"
@@ -88,9 +98,24 @@ export default function Header() {
                 </li>
               ))}
             </ul>
-            <ContactChooser kind="call" className="press mt-8 flex min-h-16 w-full items-center justify-center gap-3 rounded-md bg-gold text-lg font-bold text-navy-950">
-              <Phone size={24} weight="fill" aria-hidden="true" /> Contáctanos
-            </ContactChooser>
+            {bookingEnabled ? (
+              <div className="mt-6 flex flex-col gap-3">
+                <ActionLink kind="agendar" className="press flex min-h-16 w-full items-center justify-center gap-3 rounded-md bg-gold text-lg font-bold text-navy-950">
+                  <CalendarCheck size={24} weight="bold" aria-hidden="true" /> Agendar servicio
+                </ActionLink>
+                <ActionLink kind="cotizar" className="press flex min-h-16 w-full items-center justify-center gap-3 rounded-md border-2 border-gold/80 text-lg font-bold">
+                  <Camera size={24} weight="bold" aria-hidden="true" /> Cotizar
+                </ActionLink>
+                <div className="grid grid-cols-2 gap-3">
+                  <ContactChooser kind="call" className="press flex min-h-14 items-center justify-center gap-2 rounded-md text-base font-semibold text-ivory underline decoration-gold/60 underline-offset-4"><Phone size={22} weight="bold" className="text-gold" aria-hidden="true" /> Llamar</ContactChooser>
+                  <ContactChooser kind="whatsapp" className="press flex min-h-14 items-center justify-center gap-2 rounded-md text-base font-semibold text-ivory underline decoration-gold/60 underline-offset-4"><WhatsappLogo size={22} weight="fill" className="text-gold" aria-hidden="true" /> WhatsApp</ContactChooser>
+                </div>
+              </div>
+            ) : (
+              <ContactChooser kind="call" className="press mt-8 flex min-h-16 w-full items-center justify-center gap-3 rounded-md bg-gold text-lg font-bold text-navy-950">
+                <Phone size={24} weight="fill" aria-hidden="true" /> Contáctanos
+              </ContactChooser>
+            )}
           </nav>
         )}
       </header>
