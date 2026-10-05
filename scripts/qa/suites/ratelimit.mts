@@ -1,12 +1,17 @@
 // G5.1: límites por IP, Retry-After, concurrencia real, privacidad de la tabla. Escribe SOLO contadores (con IP hasheada) y los
 // elimina al terminar. Usa IPs de documentación en la cabecera x-nf-client-connection-ip.
 import { createHmac } from "node:crypto";
-import { check, envOrThrow, fakeIp, http, isLive, section, serviceClient, skip } from "../lib.mts";
+import { baseUrl, check, envOrThrow, fakeIp, http, isLive, section, serviceClient, skip } from "../lib.mts";
 
 const count = (a: number[], v: number) => a.filter((x) => x === v).length;
 const codes = (rs: Response[]) => rs.map((r) => r.status);
 
 export async function run() {
+  // Solo local: en Netlify la plataforma SOBRESCRIBE x-nf-client-connection-ip con la IP real, así que las "IPs distintas" de esta suite
+  // compartirían un solo contador (fallos falsos) y gastarían los topes diarios reales de quien la ejecuta. Contra un branch deploy se
+  // usa `netlify-ip`, que sí prueba la IP real impuesta por la plataforma.
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname))
+    return skip("N/A en Netlify (SKIP, no es PASS): la plataforma reescribe la cabecera de IP; el comportamiento completo se valida en local y en Netlify con `netlify-ip`");
   if (!(await isLive())) return skip("el servidor no está en modo live");
   const salt = envOrThrow("RATE_LIMIT_SALT");
   const svc = serviceClient();

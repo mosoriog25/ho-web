@@ -1,6 +1,6 @@
 # H&O Motors: HANDOFF (leer primero en cada chat nuevo)
 
-Última actualización: 2026-10-04 (noche), preparado para MIGRAR a otro computador. **G5.3 sigue ABIERTO** (ver "Continuar desde aquí"). Mantener este archivo al día al cerrar cada tarea.
+Última actualización: 2026-10-05, traspaso a otro Mac. **G5.3 sigue ABIERTO** (headers, readonly y netlify-ip ya pasan; faltan flows, storage, cleanup y quitar el diagnóstico) (ver "Continuar desde aquí"). Mantener este archivo al día al cerrar cada tarea.
 
 ## CONTINUAR DESDE AQUÍ (estado exacto al migrar de computador, 2026-10-04)
 
@@ -9,27 +9,40 @@
 - **Fases cerradas:** A a F, G1, G2, G3, G4, G5.1 (`958f50d`) y G5.2 (`3df098c`). **G5.3:** commit `682e909` (QA persistente en `scripts/qa/` y plan del branch deploy) ya está en `origin`. Después, `1ac6eb3`: texto OFICIAL de "Sobre nosotros" entregado por H&O (Diego y Cristóbal Hofer); no reemplazar ni reinterpretar (ver "Contenido oficial entregado por H&O").
 - **Hecho por el Founder en la nube:** Redirect URL del branch agregada en Supabase, branch deploy de `v1-operativa` activado en Netlify, variables del branch configuradas, y Visitor Access cambiado para quitar el 401. Reporta que `admin-e2e` ya pasó 39/39 (no repetirlo sin autorización: genera un enlace de acceso).
 
-### Por qué G5.3 sigue ABIERTO
-URL del branch deploy: `https://v1-operativa--incomparable-yeot-4a4df6.netlify.app`. Verificado de solo lectura:
-- **El 401 se resolvió**: `/`, `/cotizar`, `/agendar` y `/robots.txt` responden 200. Modo `live` activo. Sin badge "Powered by Netlify". Ningún secreto en las páginas ni en los 13 scripts servidos.
-- **`/admin` y `/api/availability` responden 500.** `/admin` dice: `Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL.` => **`NEXT_PUBLIC_SUPABASE_URL` está mal configurada en Netlify** (presente pero con un valor que no es una URL válida: comillas, falta `https://`, espacio o salto de línea, o valores intercambiados con la anon key).
-- Las variables SECRETAS sí llegan al runtime: `POST /api/cron/cleanup` da 401 sin cabecera, 403 con secreto falso y GET da 405.
-- Los 4 fallos de la suite `headers` contra el branch son consecuencia de esos 500 (la capa de funciones responde sin pasar por Next).
+### Estado real de G5.3 contra el branch deploy (2026-10-04/05)
+URL: `https://v1-operativa--incomparable-yeot-4a4df6.netlify.app`. Los problemas de configuración de Netlify ya se resolvieron: `NEXT_PUBLIC_SUPABASE_URL` corregida (ya no sale `Invalid supabaseUrl`), `SUPABASE_SERVICE_ROLE_KEY` corregida (tenía una clave de rol `anon`, daba `42501 permission denied for table availability_rules`; debe ser la `sb_secret_...`, scope Functions/Runtime) y `RATE_LIMIT_SALT` creada para Branch deploys (Functions/Runtime). `/`, `/admin` y `/api/availability` responden 200.
 
-### Pasos para cerrar G5.3 (en este orden)
-1. **El Founder corrige `NEXT_PUBLIC_SUPABASE_URL` en Netlify:** exactamente `https://<ref>.supabase.co` (Supabase > Project Settings > Data API > Project URL), sin comillas, espacios, saltos de línea ni ruta; comprobar que `NEXT_PUBLIC_SUPABASE_ANON_KEY` tenga la clave `sb_publishable_...` (no intercambiadas). Alcance **Builds**, solo el branch `v1-operativa`. Luego **Deploys > Trigger deploy > Clear cache and deploy site** (las `NEXT_PUBLIC_*` se incrustan al compilar).
-2. Verificar de solo lectura: `/admin` responde 200 con la pantalla de acceso y `/api/availability` devuelve horas.
-3. Ejecutar contra el branch (guardas de QA: solo `localhost` o `algo--sitio.netlify.app`; las que escriben exigen `--allow-writes`):
+| Suite | Dónde | Resultado |
+|---|---|---|
+| `headers` | **Netlify** | ✅ 14/14 (tras corregir la aserción de caché, ver abajo) |
+| `readonly` | **Netlify** | ✅ (G2 y G3 de solo lectura) |
+| `netlify-ip` | **Netlify** | ✅ 3/3: con IP falsa A 5 pasan y luego 429; con IP falsa B y con `x-forwarded-for` sigue el 429. **Netlify impone la IP real; el límite no se puede evadir.** |
+| `ratelimit` | local (completa) / Netlify | **SKIP / N/A en Netlify** (no es PASS): Netlify sobrescribe `x-nf-client-connection-ip`, así que las "IPs distintas" compartirían contador y se gastarían los topes diarios reales. Comportamiento completo validado en LOCAL en G5.1 (límites, `Retry-After`, topes diarios, concurrencia real, privacidad). En Netlify lo cubre `netlify-ip`. La guarda ya está en `scripts/qa/suites/ratelimit.mts`. |
+| `flows` | **Netlify** | ⚠️ **6/7.** Pasan reserva real (200), cotización real (200), doble reserva 409 y limpieza (tablas idénticas al terminar: appointments 5, quotes 6, customers 11, vehicles 8). Falla "la hora reservada ya no se ofrece al público": **no es un bug de la app, es la caché de la CDN**. Netlify ignora la query (`?qa=...`) en la clave de caché de `/api/availability` (s-maxage 15 s + SWR 30 s), por lo que la suite releyó la respuesta cacheada previa a la reserva. La reserva se revalida al enviarla (el 409 pasó). **Corrección propuesta, TODAVÍA NO APLICADA:** en `scripts/qa/suites/flows.mts`, contra destinos remotos reintentar la lectura de disponibilidad cada ~5 s hasta 50 s y fallar si la hora sigue ofrecida pasado ese plazo; en local sigue inmediata. |
+| `storage` | Netlify | ⏸ pendiente |
+| `cleanup` | Netlify | ⏸ pendiente |
+
+Aserción de caché de `headers.mts` (ya aplicada y verificada): Netlify consume `s-maxage`/SWR y reenvía solo `public,max-age=0`. La suite acepta la política completa si no hay CDN y, en Netlify, `public,max-age=0` solo con `cache-status` de Netlify en ambas lecturas, un `hit` en la segunda y `age` numérico <= 45 s.
+
+**Instrumentación temporal `[rl-diag]` (commit `e210388`) en `src/lib/server/rate-limit.ts`: DEBE ELIMINARSE antes del cierre de G5.3** (solo registra banderas: sal presente/largo, cabeceras de IP, fuente de IP; nunca IP, sal ni hashes). Quitarla = borrar el bloque `console.log("[rl-diag]"...)` al inicio de `enforceRateLimit`, sin tocar la lógica; verificar `tsc`, lint y la suite local.
+
+### Siguiente paso exacto desde el Mac nuevo (en este orden)
+0. Preparar el equipo (ver "Migrar a otro computador"): `git checkout v1-operativa`, Node 22, `npm ci`, recrear `.env.local` (NO viaja en git; las claves de Supabase salen de su panel; `RATE_LIMIT_SALT` y `CRON_SECRET` locales se generan nuevos con `openssl rand -hex 32`, son distintos de los de Netlify). Para las suites contra el branch solo hacen falta `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` (la `sb_secret_...`).
+1. Verificar de solo lectura `/`, `/admin` y `/api/availability` (deben dar 200).
+2. Aplicar la corrección propuesta de `flows.mts` (arriba) y revisar el diff.
+3. Esperar ~10 min si se ejecutó `netlify-ip` poco antes (deja la IP de quien lo corre limitada en cotizaciones).
+4. Ejecutar en orden, deteniéndose ante cualquier fallo inesperado:
    ```bash
-   QA_BASE_URL=https://v1-operativa--incomparable-yeot-4a4df6.netlify.app npm run qa -- headers readonly
-   QA_BASE_URL=https://v1-operativa--incomparable-yeot-4a4df6.netlify.app npm run qa -- netlify-ip ratelimit flows storage cleanup --allow-writes
+   QA_BASE_URL=https://v1-operativa--incomparable-yeot-4a4df6.netlify.app npm run qa -- flows --allow-writes
+   QA_BASE_URL=https://v1-operativa--incomparable-yeot-4a4df6.netlify.app npm run qa -- storage --allow-writes
+   QA_BASE_URL=https://v1-operativa--incomparable-yeot-4a4df6.netlify.app npm run qa -- cleanup --allow-writes
    ```
-   `netlify-ip` es la prueba clave: confirma que `x-nf-client-connection-ip` la impone Netlify y no se puede falsificar (si una IP falsa distinta evade el límite, HAY QUE ARREGLARLO). `cleanup` trabaja en el prefijo aislado `qa-sandbox/`. No repetir `admin-e2e` sin autorización.
-4. Si todo pasa: declarar G5.3 CERRADO con resumen exacto de resultados, datos TEST residuales y riesgos pendientes. **Detenerse antes del Visual Identity Pass.**
+   NO repetir `admin-e2e` (ya pasó 39/39 desde localhost) ni generar enlaces de acceso sin autorización. `cleanup` trabaja solo en el prefijo aislado `qa-sandbox/`.
+5. Si todo pasa: quitar `[rl-diag]`, verificar `tsc`, lint y suites locales, actualizar este archivo y declarar G5.3 CERRADO con un commit documental. **Detenerse antes del Visual Identity Pass. Sin merge a `main` ni deploy de producción sin autorización del Founder.**
 
 ### Riesgos y pendientes conocidos (no resueltos)
 - **HSTS:** Netlify agrega por su cuenta `includeSubDomains; preload` y pisa el valor conservador de `next.config.ts`; tenerlo presente al elegir el dominio (launch gate).
-- `netlify-ip` sin ejecutar (¿IP falsificable?). La función programada de limpieza solo corre en deploys de PRODUCCIÓN.
+- `netlify-ip` ya verificado en Netlify (la IP no se falsifica). La función programada de limpieza solo corre en deploys de PRODUCCIÓN.
 - **Bloqueos de lanzamiento:** SMTP propio (Supabase solo permite 2 correos por hora y solo a miembros de la organización) y su plantilla para el código de 6 dígitos; Privacy Policy y Terms; dominio `homotors.cl` (no resuelve en DNS); reglas reales de agenda y cuentas de Diego y Cristóbal; fotos finales; claims genéricos en Hero/About/services pendientes de validar; mayúsculas decorativas; retención de fotos y cotizaciones sin política (no hay borrado automático); backups (el plan gratuito de Supabase no restaura a un punto en el tiempo). Ver `docs/DESIGN_STANDARD.md` (launch gate).
 - **Datos TEST residuales en Supabase** (se limpian antes de entregar con `supabase/test-data/cleanup_test_data.sql` + `scripts/ops/cleanup-test-storage.mjs`, que el Founder ejecuta; NO se han ejecutado): reservas `HO-YEDF`, `HO-XDMX` (del Founder), `HO-CK3Y`, `HO-X2NT`, `HO-GGKU`; cotizaciones `HO-CT3A`, `HO-CVB3`, `HO-C98Y`, `HO-CDUG`, `HO-CNZQ`, `HO-CTZV`; sus clientes y vehículos TEST; 6 fotos sintéticas restauradas ("FOTO DE PRUEBA"); reglas de agenda TEST. Las suites de `scripts/qa` no dejan datos.
 - **Todavía NO empezar** el Visual/Immersive/3D Pass, ni cambiar la paleta, ni G6 (notificaciones), ni Privacy/Terms, ni limpiar datos TEST, ni tocar el dominio.
@@ -61,7 +74,7 @@ URL del branch deploy: `https://v1-operativa--incomparable-yeot-4a4df6.netlify.a
 | **G2** | Disponibilidad y reservas LIVE (`/api/*` + service role), reglas TEST de agenda | **TERMINADA y probada** (ver abajo) |
 | **G3** | Admin LIVE (Hoy, Agenda, Clientes, Cotizaciones, acciones) | **TERMINADA y probada** (ver abajo) |
 | **G4** | Cotizaciones públicas + fotos en Storage `quote-photos` | **TERMINADA y probada** (ver abajo); commit `59d7ad9` |
-| **G5** | Endurecimiento para producción. **G5.1** límite de frecuencia + cabeceras/CSP (`958f50d`) · **G5.2** limpieza programada + procedimiento de datos TEST (`3df098c`) · **G5.3** QA persistente en `scripts/qa/` y plan del branch deploy (`682e909`) | **G5.3 ABIERTO**: el branch deploy da 500 por `NEXT_PUBLIC_SUPABASE_URL` mal configurada en Netlify (ver "Continuar desde aquí") |
+| **G5** | Endurecimiento para producción. **G5.1** límite de frecuencia + cabeceras/CSP (`958f50d`) · **G5.2** limpieza programada + procedimiento de datos TEST (`3df098c`) · **G5.3** QA persistente en `scripts/qa/` y plan del branch deploy (`682e909`) | **G5.3 ABIERTO**: `headers`, `readonly` y `netlify-ip` OK en Netlify; faltan `flows` (6/7, caché CDN), `storage`, `cleanup` y quitar `[rl-diag]` (ver "Continuar desde aquí") |
 
 ## Estado verificado (2026-10-04)
 - Rama `v1-operativa`: Fases A a G5.3 y el texto oficial de "Sobre nosotros", todo en `origin/v1-operativa` (ver "Continuar desde aquí"). `main` sigue en `4fe9f73`.

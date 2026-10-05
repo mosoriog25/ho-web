@@ -44,7 +44,7 @@ Código de salida: 0 = todo OK · 1 = hubo fallos · 2 = suite desconocida · 3 
 | `headers` | no | Cabeceras de seguridad, CSP de bajo riesgo, sin `X-Powered-By`, caché de 15 s de la disponibilidad; en `off`/`demo`, las APIs dan 404 |
 | `readonly` | no | G2: disponibilidad, validaciones, honeypot; G3: lectura del Admin con la consulta real |
 | `sql-local` | no (Postgres local) | Migraciones 0001 a 0005, `create_*_request`, `rate_limit_*` y `cleanup_test_data.sql` (guardas, corte, idempotencia, reversión). Necesita `npm i --no-save @electric-sql/pglite` |
-| `ratelimit` | contadores | Límites aprobados, `Retry-After`, topes diarios, **concurrencia real**, IP hasheada, privacidad de la tabla |
+| `ratelimit` | contadores | **Solo local** (en un branch deploy/Netlify hace `SKIP / N/A`, nunca PASS). Límites aprobados, `Retry-After`, topes diarios, **concurrencia real**, IP hasheada, privacidad de la tabla |
 | `flows` | TEST (se elimina) | 1 reserva y 1 cotización reales por la API, doble reserva rechazada |
 | `storage` | archivos TEST (se eliminan) | URLs firmadas, archivos falsos, subida incompleta, límites, privacidad del bucket |
 | `cleanup` | prefijo aislado | Limpieza de huérfanos, vínculo con cotizaciones, purga, fallos parciales, carrera, función de Netlify |
@@ -54,6 +54,7 @@ Código de salida: 0 = todo OK · 1 = hubo fallos · 2 = suite desconocida · 3 
 ## Notas
 - `admin-e2e` genera **un** enlace de acceso (`generateLink`) para el primer usuario de `public.staff`, sin enviar correo. En Supabase cada usuario
   tiene un solo token de enlace vigente: no la corras mientras alguien espera un enlace por correo.
+- **`ratelimit` es exclusivamente local:** Netlify sobrescribe `x-nf-client-connection-ip` con la IP real del visitante, así que las "IPs distintas" de la suite compartirían contador (fallos falsos) y gastarían los topes diarios reales de quien la ejecute. Contra un branch deploy se omite con `SKIP / N/A en Netlify`; el límite en Netlify lo prueba `netlify-ip`. Tras `netlify-ip`, la IP de quien lo ejecutó queda limitada en cotizaciones ~10 min: esperar antes de `flows`.
 - `ratelimit` usa IPs de documentación (`203.0.113.x`) en la cabecera `x-nf-client-connection-ip`; esa cabecera solo se respeta
   si la fija la plataforma (Netlify). Verificarlo en el branch deploy es parte de G5.3.
 - Las suites no sustituyen una revisión visual en un iPhone real ni la revisión final del launch gate (`docs/DESIGN_STANDARD.md`).
