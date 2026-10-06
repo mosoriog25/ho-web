@@ -3,20 +3,26 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { EASE, ImageReveal } from "./motion";
+import { EASE } from "./motion";
 import { DepthLayer, PointerScene } from "./depth";
 import { photos, type Photo } from "@/config/work";
 
 type Side = "left" | "right" | "top" | "bottom";
-type Spot = { id: string; n: string; name: string; text: string; x: number; y: number; side: Side; thumb: Photo; ring: number };
+type Spot = { id: string; n: string; name: string; text: string; x: number; y: number; sx: number; sy: number; side: Side; thumb: Photo; ring: number };
+
+// La SUV (render, 1769x1028) se coloca sobre el fondo, sin tarjeta, y sobresale un poco del contenedor.
+// Los puntos se definen sobre la imagen (sx, sy en %) y aquí se convierten a % del contenedor (relación 5:4).
+const CAR = { left: -8, width: 116, top: 5, ratio: 1769 / 1028 };
+const CAR_H = (CAR.width / CAR.ratio) / 0.8; // alto de la SUV en % del alto del contenedor
+const at = (sx: number, sy: number) => ({ x: CAR.left + (CAR.width * sx) / 100, y: CAR.top + (CAR_H * sy) / 100 });
 
 // Un auto real, cinco necesidades. Los puntos marcan zonas de la foto y cada uno abre una frase y un trabajo real de ese servicio.
 const SPOTS: Spot[] = [
-  { id: "vidrios", n: "05", name: "Vidrios", text: "Parabrisas, ventanas y espejos.", x: 47, y: 19, side: "right", thumb: photos.vidrios, ring: 64 },
-  { id: "mecanica", n: "01", name: "Mecánica", text: "Mantención, frenos, suspensión y reparaciones.", x: 50, y: 41, side: "right", thumb: photos.mantencion, ring: 64 },
-  { id: "electricidad", n: "04", name: "Electricidad", text: "Focos, luces e instalaciones eléctricas.", x: 86, y: 53, side: "left", thumb: photos.honda, ring: 54 },
-  { id: "carroceria", n: "03", name: "Carrocería y pintura", text: "Reparación de golpes y pintura.", x: 14, y: 73, side: "right", thumb: photos.tahoe, ring: 60 },
-  { id: "revision", n: "02", name: "Revisión técnica", text: "Hacemos el trámite y el traslado. Tú no haces la fila.", x: 50, y: 80, side: "top", thumb: photos.pov, ring: 60 },
+  { id: "vidrios", n: "05", name: "Vidrios", text: "Parabrisas, ventanas y espejos.", ...at(42.4, 20), sx: 42.4, sy: 20, side: "right", thumb: photos.vidrios, ring: 64 },
+  { id: "mecanica", n: "01", name: "Mecánica", text: "Mantención, frenos, suspensión y reparaciones.", ...at(34.5, 34.6), sx: 34.5, sy: 34.6, side: "right", thumb: photos.mantencion, ring: 64 },
+  { id: "electricidad", n: "04", name: "Electricidad", text: "Focos, luces e instalaciones eléctricas.", ...at(47.5, 44.8), sx: 47.5, sy: 44.8, side: "right", thumb: photos.honda, ring: 54 },
+  { id: "carroceria", n: "03", name: "Carrocería y pintura", text: "Reparación de golpes y pintura.", ...at(72.4, 42.4), sx: 72.4, sy: 42.4, side: "left", thumb: photos.tahoe, ring: 60 },
+  { id: "revision", n: "02", name: "Revisión técnica", text: "Hacemos el trámite y el traslado. Tú no haces la fila.", ...at(27.7, 64.3), sx: 27.7, sy: 64.3, side: "top", thumb: photos.pov, ring: 60 },
 ];
 
 const sideClass: Record<Side, string> = {
@@ -68,21 +74,21 @@ export default function HeroStage() {
   const current = SPOTS.find((s) => s.id === active) ?? null;
 
   return (
-    <div className="w-full">
+    <div className="-mx-5 overflow-x-clip px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-x-visible lg:px-0">
       <PointerScene className="relative">
-        {/* plano de fondo: la foto */}
+        {/* plano de fondo: la SUV, directamente sobre el fondo de la web (sin tarjeta) */}
         <DepthLayer depth={5} rotate={1.8} scroll={22}>
-          <ImageReveal from="bottom" className="relative aspect-[5/4] w-full overflow-hidden rounded-[20px] bg-mist shadow-[0_30px_50px_-34px_rgb(17_19_21/0.55)]">
+          <div className="relative aspect-[5/4] w-full">
             <m.div
-              className="absolute inset-0"
-              style={{ transformOrigin: `${focus.x}% ${focus.y}%` }}
-              initial={{ scale: 1.08 }}
-              animate={{ scale: current ? 1.06 : 1 }}
-              transition={{ type: "spring", stiffness: 80, damping: 18, mass: 0.8 }}
+              className="absolute"
+              style={{ left: `${CAR.left}%`, width: `${CAR.width}%`, top: `${CAR.top}%`, transformOrigin: `${focus.sx}% ${focus.sy}%` }}
+              initial={{ opacity: 0, y: 14, scale: 1.04 }}
+              animate={{ opacity: 1, y: 0, scale: current ? 1.04 : 1 }}
+              transition={{ type: "spring", stiffness: 80, damping: 18, mass: 0.8, opacity: { duration: 0.5, ease: EASE } }}
             >
-              <Image src={photos.ranger.src} alt="Ford Ranger plateada estacionada, de frente, antes de su revisión técnica" fill priority sizes="(min-width:1024px) 46vw, 92vw" className="object-cover" />
+              <Image src="/images/ho/hero/suv-ho.webp" alt="Modelo 3D referencial de una SUV, con puntos que muestran los servicios de H&O" width={1769} height={1028} priority sizes="(min-width:1024px) 50vw, 100vw" className="pointer-events-none h-auto w-full select-none" draggable={false} />
             </m.div>
-          </ImageReveal>
+          </div>
         </DepthLayer>
 
         {/* plano de frente: foto de detalle superpuesta */}
@@ -165,11 +171,11 @@ export default function HeroStage() {
               <Card s={current} />
             </m.div>
           ) : (
-            <p className="py-3 text-[13px] text-graphite/70">Toca los puntos para ver cada servicio.</p>
+            <p className="py-3 text-[13px] text-graphite/70">Modelo referencial. Toca los puntos.</p>
           )}
         </div>
       </div>
-      <p className="mt-5 hidden text-[12px] text-graphite/70 md:block">Foto real: Ford Ranger antes de su revisión técnica. Pasa el cursor por los puntos.</p>
+      <p className="mt-5 hidden text-[12px] text-graphite/70 md:block">Modelo referencial. Pasa el cursor por los puntos.</p>
     </div>
   );
 }
