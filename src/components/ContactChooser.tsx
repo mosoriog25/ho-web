@@ -44,15 +44,15 @@ export function ContactChooserProvider({ children }: { children: React.ReactNode
           trigger.current?.focus({ preventScroll: true }); // Safari no enfoca los botones al tocarlos: se devuelve a mano
         }}
         onClick={(e) => e.target === ref.current && close()}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-md border border-gold/40 bg-navy-900 p-0 text-ivory shadow-2xl shadow-black/60 backdrop:bg-navy-950/80 backdrop:backdrop-blur-sm max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-[16px] border border-mist bg-white p-0 text-carbon shadow-[0_24px_60px_-20px_rgb(17_19_21/0.35)] backdrop:bg-carbon/60 max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
       >
         {state && (
           <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between gap-4">
-              <p id={titleId} className="font-display text-xl font-bold">
+              <p id={titleId} className="text-xl font-extrabold">
                 {isCall ? "¿A quién quieres llamar?" : "¿Con quién quieres hablar?"}
               </p>
-              <button type="button" onClick={close} aria-label="Cerrar" className="press -mr-2 -mt-2 inline-flex size-12 shrink-0 items-center justify-center rounded-md text-silver hover:text-gold-light">
+              <button type="button" onClick={close} aria-label="Cerrar" className="-mr-2 -mt-2 inline-flex size-12 shrink-0 items-center justify-center rounded-[6px] text-graphite transition-[color,transform] duration-200 ease-ho hover:text-carbon active:scale-[0.97]">
                 <X size={24} aria-hidden="true" />
               </button>
             </div>
@@ -63,12 +63,12 @@ export function ContactChooserProvider({ children }: { children: React.ReactNode
                     href={isCall ? telHref(c) : whatsappUrl(c, state.message)}
                     {...(isCall ? {} : { target: "_blank", rel: "noopener noreferrer" })}
                     onClick={close}
-                    className="press flex min-h-[4.5rem] items-center gap-4 rounded-md border border-gold/40 bg-navy-950 px-4 py-3 hover:border-gold hover:bg-navy-800"
+                    className="group flex min-h-[4.5rem] items-center gap-4 rounded-[10px] border border-mist bg-warm px-4 py-3 transition-[border-color,transform] duration-200 ease-ho hover:border-carbon active:scale-[0.98]"
                   >
-                    {isCall ? <Phone size={30} weight="light" className="shrink-0 text-gold" aria-hidden="true" /> : <WhatsappLogo size={30} weight="light" className="shrink-0 text-gold" aria-hidden="true" />}
+                    {isCall ? <Phone size={28} weight="bold" className="shrink-0 text-orange" aria-hidden="true" /> : <WhatsappLogo size={28} weight="fill" className="shrink-0 text-orange" aria-hidden="true" />}
                     <span>
                       <span className="block text-lg font-bold">{isCall ? c.name : `WhatsApp ${c.name.split(" ")[0]}`}</span>
-                      <span className="block text-base text-silver">{c.phoneDisplay}</span>
+                      <span className="block text-base text-graphite">{c.phoneDisplay}</span>
                     </span>
                   </a>
                 </li>

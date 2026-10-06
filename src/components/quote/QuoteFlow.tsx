@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, CaretRight, PaperPlaneTilt, Plus, X } from "@phosphor-icons/react";
 import ServiceIcon from "../ServiceIcon";
 import ContactChooser from "../ContactChooser";
-import { Field, Progress, StickyActions, ghostBtn, inputClass, primaryBtn } from "../booking/ui";
+import { Field, Progress, StickyActions, alertBox, ghostBtn, inputClass, outlineBtn, primaryBtn, stepTitle, textLink } from "../home/flow-ui";
 import { quotableServices, serviceById, type ServiceId } from "@/config/services";
 import { hoMode } from "@/config/booking";
 import { getPublicApi, HoApiError } from "@/lib/data";
@@ -150,26 +150,26 @@ export default function QuoteFlow() {
   }
 
   const heading = (t: string) => (
-    <h1 ref={headingRef} tabIndex={-1} className="rise mt-5 font-display text-[2rem] font-bold leading-[1.1] tracking-tight outline-none sm:text-4xl">{t}</h1>
+    <h1 ref={headingRef} tabIndex={-1} className={stepTitle}>{t}</h1>
   );
 
   // ------------------------------------------------------------- éxito
   if (step === "done" && code) {
     return (
       <div className="text-center sm:text-left">
-        <svg viewBox="0 0 80 80" className="mx-auto size-20 text-gold sm:mx-0" aria-hidden="true">
+        <svg viewBox="0 0 80 80" className="mx-auto size-20 text-orange sm:mx-0" aria-hidden="true">
           <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="draw-ring" />
           <path d="M24 41l11 11 21-23" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" />
         </svg>
-        <h1 ref={headingRef} tabIndex={-1} className="rise mt-6 font-display text-[2rem] font-bold leading-[1.1] outline-none sm:text-4xl" style={{ "--i": 3 } as React.CSSProperties}>Cotización recibida</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={`${stepTitle} !mt-6`} style={{ "--i": 3 } as React.CSSProperties}>Cotización recibida</h1>
         <p className="rise mt-3 text-xl" style={{ "--i": 4 } as React.CSSProperties}>H&amp;O revisará la información y se pondrá en contacto contigo.</p>
-        <div className="rise mt-8 rounded-md border border-gold/30 bg-navy-900 p-5 text-left" style={{ "--i": 5 } as React.CSSProperties}>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-silver">Tu referencia</p>
-          <p className="mt-1 font-display text-3xl font-bold tracking-wider text-gold-light">{code}</p>
+        <div className="rise mt-8 rounded-[12px] border border-mist bg-white p-5 text-left" style={{ "--i": 5 } as React.CSSProperties}>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-graphite">Tu referencia</p>
+          <p className="mt-1 font-display text-3xl font-bold tracking-wider text-carbon">{code}</p>
           <dl className="mt-5 grid gap-3 text-lg">
-            <div><dt className="text-sm text-silver">Qué cotizaste</dt><dd className="font-semibold">{service?.title}</dd></div>
-            <div><dt className="text-sm text-silver">Auto</dt><dd className="font-semibold">{d.brand} {d.model}</dd></div>
-            <div><dt className="text-sm text-silver">Fotos enviadas</dt><dd className="font-semibold">{photos.length === 0 ? "Sin fotos" : photos.length === 1 ? "1 foto" : `${photos.length} fotos`}</dd></div>
+            <div><dt className="text-sm text-graphite">Qué cotizaste</dt><dd className="font-semibold">{service?.title}</dd></div>
+            <div><dt className="text-sm text-graphite">Auto</dt><dd className="font-semibold">{d.brand} {d.model}</dd></div>
+            <div><dt className="text-sm text-graphite">Fotos enviadas</dt><dd className="font-semibold">{photos.length === 0 ? "Sin fotos" : photos.length === 1 ? "1 foto" : `${photos.length} fotos`}</dd></div>
           </dl>
           {photos.length > 0 && (
             <ul className="mt-4 grid grid-cols-4 gap-2">
@@ -183,8 +183,8 @@ export default function QuoteFlow() {
         <div className="rise mt-8 flex flex-col gap-3" style={{ "--i": 6 } as React.CSSProperties}>
           <Link href="/" className={primaryBtn}>Volver al inicio</Link>
           <div className="grid grid-cols-2 gap-3">
-            <ContactChooser kind="call" className="press inline-flex min-h-14 items-center justify-center rounded-md border-2 border-gold/80 px-4 text-base font-bold hover:bg-gold hover:text-navy-950">Llamar</ContactChooser>
-            <ContactChooser kind="whatsapp" className="press inline-flex min-h-14 items-center justify-center rounded-md border-2 border-gold/80 px-4 text-base font-bold hover:bg-gold hover:text-navy-950">WhatsApp</ContactChooser>
+            <ContactChooser kind="call" className={`${outlineBtn} !min-h-14`}>Llamar</ContactChooser>
+            <ContactChooser kind="whatsapp" className={`${outlineBtn} !min-h-14`}>WhatsApp</ContactChooser>
           </div>
         </div>
       </div>
@@ -202,63 +202,63 @@ export default function QuoteFlow() {
       {/* ------------------------------------------------------------ 1. servicio */}
       {step === 1 && (
         <div>
-          <p className="mt-3 text-lg text-silver">Toca una opción. Después puedes mandarnos fotos.</p>
+          <p className="mt-3 text-lg text-graphite">Toca una opción. Después puedes mandarnos fotos.</p>
           <ul className="mt-6 flex flex-col gap-3">
             {services.map((s) => (
               <li key={s.id}>
-                <button type="button" onClick={() => { set("serviceId", s.id); push(2); }} className="press group flex min-h-24 w-full items-center gap-5 rounded-md border border-gold/30 bg-navy-900 px-5 py-4 text-left hover:border-gold hover:bg-navy-800">
-                  <span className="text-gold transition-colors group-hover:text-gold-light"><ServiceIcon name={s.icon} size={60} iconSize={28} /></span>
+                <button type="button" onClick={() => { set("serviceId", s.id); push(2); }} className="press group flex min-h-24 w-full items-center gap-5 rounded-[12px] border border-mist bg-white px-5 py-4 text-left hover:border-carbon">
+                  <span className="text-carbon transition-colors group-hover:text-orange"><ServiceIcon name={s.icon} size={60} iconSize={28} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-display text-xl font-bold uppercase tracking-wide">{s.title}</span>
-                    <span className="mt-0.5 block text-base text-silver">{s.text}</span>
+                    <span className="mt-0.5 block text-base text-graphite">{s.text}</span>
                   </span>
-                  <CaretRight size={26} className="shrink-0 text-gold transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  <CaretRight size={26} className="shrink-0 text-carbon transition-transform group-hover:text-orange group-hover:translate-x-1" aria-hidden="true" />
                 </button>
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-base text-silver">¿Prefieres pedir una hora?</p>
-          <Link href="/agendar" className="inline-flex min-h-12 items-center text-lg font-semibold text-gold-light underline underline-offset-4">Agenda tu servicio</Link>
+          <p className="mt-8 text-base text-graphite">¿Prefieres pedir una hora?</p>
+          <Link href="/agendar" className={textLink}>Agenda tu servicio</Link>
         </div>
       )}
 
       {/* ------------------------------------------------------------ 2. fotos */}
       {step === 2 && (
         <div>
-          <p className="mt-3 text-lg text-silver">Sácale unas fotos y mándanoslas. Con fotos podemos orientarte mejor.</p>
+          <p className="mt-3 text-lg text-graphite">Sácale unas fotos y mándanoslas. Con fotos podemos orientarte mejor.</p>
 
           <div className="mt-6 flex items-end justify-between gap-3">
             <p className="font-display text-xl font-bold" aria-live="polite">{photos.length} de {MAX_QUOTE_PHOTOS} fotos</p>
-            {pending > 0 && <p className="text-base text-silver">Preparando foto…</p>}
+            {pending > 0 && <p className="text-base text-graphite">Preparando foto…</p>}
           </div>
 
           <ul className="mt-3 grid grid-cols-2 gap-3">
             {photos.map((p, i) => (
               <li key={p.id} className={`relative ${i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.dataUrl} alt={`Foto ${i + 1}`} width={640} height={480} className="aspect-[4/3] w-full rounded-md border border-gold/30 bg-navy-900 object-contain" />
-                <button type="button" onClick={() => removePhoto(p.id, i + 1)} aria-label={`Quitar foto ${i + 1}`} className="press absolute right-2 top-2 inline-flex size-12 items-center justify-center rounded-full bg-navy-950/90 text-ivory ring-1 ring-gold/60 hover:bg-gold hover:text-navy-950">
+                <img src={p.dataUrl} alt={`Foto ${i + 1}`} width={640} height={480} className="aspect-[4/3] w-full rounded-[12px] border border-mist bg-white object-contain" />
+                <button type="button" onClick={() => removePhoto(p.id, i + 1)} aria-label={`Quitar foto ${i + 1}`} className="press absolute right-2 top-2 inline-flex size-12 items-center justify-center rounded-full bg-carbon text-white hover:bg-orange hover:text-carbon">
                   <X size={24} weight="bold" aria-hidden="true" />
                 </button>
               </li>
             ))}
             {Array.from({ length: pending }, (_, i) => (
-              <li key={`p${i}`} className="grid aspect-[4/3] animate-pulse place-items-center rounded-md border border-gold/20 bg-ivory/5 motion-reduce:animate-none" aria-hidden="true"><Camera size={32} className="text-gold/60" /></li>
+              <li key={`p${i}`} className="grid aspect-[4/3] animate-pulse place-items-center rounded-[12px] border border-mist bg-white motion-reduce:animate-none" aria-hidden="true"><Camera size={32} className="text-steel" /></li>
             ))}
             {photos.length + pending < MAX_QUOTE_PHOTOS && (
               <li className={photos.length + pending === 0 ? "col-span-2" : ""}>
-                <label className={`press group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-gold/60 bg-navy-900 text-center hover:border-gold hover:bg-navy-800 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-light ${photos.length + pending === 0 ? "min-h-56 px-4" : "aspect-[4/3] px-2"}`}>
+                <label className={`press group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[12px] border-2 border-dashed border-steel bg-white text-center hover:border-carbon has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-carbon ${photos.length + pending === 0 ? "min-h-56 px-4" : "aspect-[4/3] px-2"}`}>
                   <input type="file" name="fotos" accept="image/*" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
-                  {photos.length + pending === 0 ? <Camera size={56} weight="light" className="text-gold" aria-hidden="true" /> : <Plus size={36} weight="bold" className="text-gold" aria-hidden="true" />}
+                  {photos.length + pending === 0 ? <Camera size={56} weight="light" className="text-orange" aria-hidden="true" /> : <Plus size={36} weight="bold" className="text-orange" aria-hidden="true" />}
                   <span className={`font-display font-bold uppercase tracking-wide ${photos.length + pending === 0 ? "text-xl" : "text-base"}`}>{photos.length + pending === 0 ? "Agregar fotos" : "Agregar otra"}</span>
-                  {photos.length + pending === 0 && <span className="px-2 text-base text-silver">Toca para sacar una foto o elegirla de tu galería</span>}
+                  {photos.length + pending === 0 && <span className="px-2 text-base text-graphite">Toca para sacar una foto o elegirla de tu galería</span>}
                 </label>
               </li>
             )}
           </ul>
 
-          <p role="status" className="mt-3 min-h-6 text-base font-semibold text-gold-light">{photoMsg}</p>
-          {photos.length >= MAX_QUOTE_PHOTOS && <p className="text-base text-silver">Ya tienes las 4 fotos. Para cambiar una, quítala y agrega otra.</p>}
+          <p role="status" className="mt-3 min-h-6 text-base font-semibold text-carbon">{photoMsg}</p>
+          {photos.length >= MAX_QUOTE_PHOTOS && <p className="text-base text-graphite">Ya tienes las 4 fotos. Para cambiar una, quítala y agrega otra.</p>}
 
           <StickyActions>
             <button type="button" disabled={pending > 0} onClick={() => push(3)} className={primaryBtn}>
@@ -272,11 +272,11 @@ export default function QuoteFlow() {
       {/* ------------------------------------------------------------ 3. necesidad y auto */}
       {step === 3 && (
         <form onSubmit={nextFromDescription} noValidate>
-          <p className="mt-3 text-lg text-silver">Estás cotizando: <strong className="text-ivory">{service?.title}</strong></p>
+          <p className="mt-3 text-lg text-graphite">Estás cotizando: <strong className="text-carbon">{service?.title}</strong></p>
           <div className="mt-6 grid gap-5">
             <Field id="q-description" label="¿Qué necesitas?" hint="Cuéntalo con tus palabras, como se lo contarías a un amigo." error={errors.description}>
               <textarea id="q-description" name="descripcion" rows={5} maxLength={MAX_QUOTE_DESCRIPTION} value={d.description} onChange={(e) => set("description", e.target.value)} placeholder={example[d.serviceId ?? ""] ?? ""} aria-invalid={!!errors.description} aria-describedby={`q-description-hint${errors.description ? " q-description-error" : ""}`} className={`${inputClass} py-3`} />
-              {d.description.length > MAX_QUOTE_DESCRIPTION - 300 && <p className="mt-1 text-right text-base text-silver">{d.description.length} de {MAX_QUOTE_DESCRIPTION}</p>}
+              {d.description.length > MAX_QUOTE_DESCRIPTION - 300 && <p className="mt-1 text-right text-base text-graphite">{d.description.length} de {MAX_QUOTE_DESCRIPTION}</p>}
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field id="q-brand" label="Marca" error={errors.brand}>
@@ -300,10 +300,10 @@ export default function QuoteFlow() {
       {/* ------------------------------------------------------------ 4. datos */}
       {step === 4 && (
         <form onSubmit={submit} noValidate>
-          <div className="mt-6 rounded-md border border-gold/30 bg-navy-900 p-5">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-silver">Tu cotización</p>
+          <div className="mt-6 rounded-[12px] border border-mist bg-white p-5">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-graphite">Tu cotización</p>
             <p className="mt-2 text-lg font-bold">{service?.title} · {d.brand} {d.model}</p>
-            <p className="mt-1 line-clamp-3 text-base text-silver">{d.description}</p>
+            <p className="mt-1 line-clamp-3 text-base text-graphite">{d.description}</p>
             {photos.length > 0 && (
               <ul className="mt-3 grid grid-cols-4 gap-2">
                 {photos.map((p, i) => (
@@ -312,7 +312,7 @@ export default function QuoteFlow() {
                 ))}
               </ul>
             )}
-            <p className="mt-3 text-base text-silver">{photos.length === 0 ? "Sin fotos" : `${photos.length} de ${MAX_QUOTE_PHOTOS} fotos`}</p>
+            <p className="mt-3 text-base text-graphite">{photos.length === 0 ? "Sin fotos" : `${photos.length} de ${MAX_QUOTE_PHOTOS} fotos`}</p>
           </div>
           <div className="mt-6 grid gap-5">
             {hoMode === "live" && (
@@ -329,8 +329,8 @@ export default function QuoteFlow() {
               <input id="q-phone" name="telefono" type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+56 9 1234 5678" aria-invalid={!!errors.phone} aria-describedby={`q-phone-hint${errors.phone ? " q-phone-error" : ""}`} className={inputClass} />
             </Field>
           </div>
-          {formError && <p role="alert" className="mt-5 rounded-md border border-[#ff9b8f]/60 bg-[#ff9b8f]/10 p-4 text-base font-semibold text-[#ffb3a8]">{formError}</p>}
-          <p className="mt-5 text-base text-silver">H&amp;O revisará la información y se pondrá en contacto contigo. Usaremos tus datos solo para gestionar tu cotización.</p>
+          {formError && <p role="alert" className={`mt-5 ${alertBox}`}>{formError}</p>}
+          <p className="mt-5 text-base text-graphite">H&amp;O revisará la información y se pondrá en contacto contigo. Usaremos tus datos solo para gestionar tu cotización.</p>
           <StickyActions>
             <button type="submit" disabled={sending} className={primaryBtn}><PaperPlaneTilt size={22} weight="bold" aria-hidden="true" /> {sending ? "Enviando…" : "Enviar cotización"}</button>
             <button type="button" onClick={() => back(3)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver</button>

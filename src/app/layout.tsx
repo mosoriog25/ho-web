@@ -6,15 +6,16 @@ import { business, contacts } from "@/config/business";
 
 // Inter (texto corrido) no se precarga: el Hero (LCP) es una imagen y la fuente de titulares (Archivo) sí se precarga.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", preload: false });
-const archivo = Archivo({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-archivo", display: "swap" });
+// Archivo variable con eje de ancho (wdth): los titulares de la web pública usan la versión ancha (stretch-wide).
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
-const title = "H&O Servicio Automotriz | Mantención y Reparación";
+const title = "H&O Motors | Servicio automotriz integral en Santiago";
 const description =
-  "Servicio automotriz, mantención, reparaciones, revisiones técnicas, consignación y lavado de autos.";
+  "Un auto, muchas necesidades, un solo contacto. Mecánica, revisión técnica, carrocería y pintura, electricidad y vidrios, coordinados por H&O.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(business.domain),
-  title,
+  title: "H&O Motors | Servicio Automotriz",
   description,
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
@@ -25,19 +26,19 @@ export const metadata: Metadata = {
     siteName: business.name,
     locale: "es_CL",
     type: "website",
-    images: [{ url: "/images/hero/taller.webp", width: 923, height: 691, alt: "Taller H&O Servicio Automotriz" }],
+    images: [{ url: "/images/ho/og/og-ho.jpg", width: 1200, height: 630, alt: "H&O Motors, servicio automotriz: trabajos reales de revisión técnica, mecánica y vidrios" }],
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#020B12",
+  themeColor: "#F7F7F4",
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "AutoRepair",
+  "@type": "AutomotiveBusiness",
   name: business.name,
   url: business.domain,
   contactPoint: contacts.map((c) => ({

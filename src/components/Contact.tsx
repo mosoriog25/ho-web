@@ -1,59 +1,53 @@
-import Image from "next/image";
-import { CalendarCheck, Camera, Clock, EnvelopeSimple, InstagramLogo, MapPin, MapTrifold, Phone, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, EnvelopeSimple, InstagramLogo, MapTrifold, Phone, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 import ActionLink from "./ActionLink";
-import Reveal from "./Reveal";
 import ServiceForm from "./ServiceForm";
+import { Reveal } from "./home/motion";
+import { btnOutlineLight, btnPrimary, container, h2 } from "./home/ui";
 import { bookingEnabled } from "@/config/booking";
 import { business, contacts, telHref, whatsappUrl, WHATSAPP_INTRO } from "@/config/business";
 
-const label = "block text-sm font-semibold uppercase tracking-[0.14em] text-silver";
-const line = "press group flex min-h-[4.5rem] items-center gap-4 border-b border-gold/20 py-3 hover:text-gold-light";
+const label = "block text-[11px] font-bold uppercase tracking-[0.18em] text-steel";
+const line = "group flex min-h-[4.25rem] items-center gap-4 border-b border-white/15 py-3 transition-colors duration-200 ease-ho hover:text-orange";
 
+/** Cierre: carbón, un contacto claro. */
 export default function Contact() {
   return (
-    <section id="contacto" aria-labelledby="contacto-t" className="relative overflow-hidden bg-navy-950 py-16 sm:py-24">
-      {/* Sello de la marca, muy tenue, como cierre */}
-      <Image src="/images/branding/badge.png" alt="" width={512} height={512} aria-hidden="true" loading="lazy" className="pointer-events-none absolute -right-24 -top-10 hidden size-[34rem] opacity-[0.05] lg:block" />
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[6fr_5fr] lg:gap-20">
+    <section id="contacto" aria-labelledby="contacto-t" className="ho-dark bg-carbon py-16 text-white sm:py-24">
+      <div className={`${container} grid gap-12 lg:grid-cols-[6fr_5fr] lg:gap-16`}>
         <Reveal>
-          <h2 id="contacto-t" className="font-display text-[2.4rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.2rem]">
-            Agenda tu servicio
-          </h2>
-          <p className="mt-5 max-w-[30rem] text-xl text-silver">Estamos listos para ayudarte. Escríbenos o llámanos.</p>
+          <p className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-steel"><span aria-hidden="true" className="size-1.5 rounded-full bg-orange" /> Contacto</p>
+          <h2 id="contacto-t" className={`${h2} mt-4 text-[clamp(2.2rem,6vw,4.6rem)]`}>Agenda tu servicio.</h2>
+          <p className="mt-5 max-w-[26rem] text-[15px] leading-relaxed text-steel">Estamos listos para ayudarte. Escríbenos o llámanos.</p>
 
           {bookingEnabled ? (
-            <div className="mt-8 flex flex-col gap-3 sm:max-w-md">
-              <ActionLink kind="agendar" className="press inline-flex min-h-[4.5rem] items-center justify-center gap-3 rounded-md bg-gold px-8 text-lg font-bold uppercase tracking-wider text-navy-950 hover:bg-gold-light">
-                <CalendarCheck size={26} weight="bold" aria-hidden="true" /> Agendar servicio
+            <div className="mt-8 grid gap-3 sm:max-w-md sm:grid-cols-2">
+              <ActionLink kind="agendar" className={btnPrimary}>
+                Agendar hora <ArrowRight size={18} weight="bold" className="transition-transform duration-200 ease-ho group-hover:translate-x-0.5" aria-hidden="true" />
               </ActionLink>
-              <ActionLink kind="cotizar" className="press inline-flex min-h-16 items-center justify-center gap-3 rounded-md border-2 border-gold/80 px-8 text-base font-bold uppercase tracking-wider hover:bg-gold hover:text-navy-950">
-                <Camera size={24} weight="bold" aria-hidden="true" /> Cotizar con fotos
-              </ActionLink>
+              <ActionLink kind="cotizar" className={btnOutlineLight}>Cotizar</ActionLink>
             </div>
           ) : (
             <div className="mt-8"><ServiceForm /></div>
           )}
 
-          <div className="mt-8 flex flex-col gap-3 text-lg">
-            {business.serviceArea && <p className="flex items-center gap-3"><MapTrifold size={26} weight="light" className="shrink-0 text-gold" aria-hidden="true" />{business.serviceArea}</p>}
-            {business.address && <p className="flex items-center gap-3"><MapPin size={26} weight="light" className="shrink-0 text-gold" aria-hidden="true" />{business.mapsUrl ? <a href={business.mapsUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-gold underline-offset-4">{business.address}</a> : business.address}</p>}
-            {business.schedule && <p className="flex items-center gap-3"><Clock size={26} weight="light" className="shrink-0 text-gold" aria-hidden="true" />{business.schedule}</p>}
-          </div>
+          {business.serviceArea && (
+            <p className="mt-8 flex items-center gap-3 text-[15px] text-steel"><MapTrifold size={22} weight="regular" className="shrink-0 text-white" aria-hidden="true" />{business.serviceArea}</p>
+          )}
         </Reveal>
 
-        <Reveal delay={100}>
-          <h3 className="font-display text-2xl font-bold">O habla directo con nosotros</h3>
+        <Reveal delay={0.08}>
+          <h3 className="text-[1.375rem] font-extrabold">O habla directo con nosotros</h3>
           <ul className="mt-5 flex flex-col gap-4">
             {contacts.map((c) => (
-              <li key={c.id} className="border-t-2 border-gold/70 bg-navy-900 p-5">
+              <li key={c.id} className="rounded-[16px] border border-white/15 p-5">
                 <p className={label}>{c.name}</p>
-                <a href={telHref(c)} className="mt-1 flex min-h-12 items-center font-display text-2xl font-bold hover:text-gold-light sm:text-[1.7rem]">{c.phoneDisplay}</a>
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <a href={telHref(c)} className="press flex min-h-14 items-center justify-center gap-2 rounded-md border-2 border-gold/80 text-base font-bold hover:bg-gold hover:text-navy-950">
-                    <Phone size={22} weight="bold" aria-hidden="true" /> Llamar
+                <a href={telHref(c)} className="mt-1 flex min-h-11 items-center text-[1.6rem] font-extrabold tracking-tight transition-colors duration-200 ease-ho hover:text-orange">{c.phoneDisplay}</a>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <a href={telHref(c)} className="flex min-h-12 items-center justify-center gap-2 rounded-[6px] border border-white/40 text-sm font-bold transition-[background-color,color,transform] duration-200 ease-ho hover:bg-white hover:text-carbon active:scale-[0.97]">
+                    <Phone size={18} weight="bold" aria-hidden="true" /> Llamar
                   </a>
-                  <a href={whatsappUrl(c, WHATSAPP_INTRO)} target="_blank" rel="noopener noreferrer" className="press flex min-h-14 items-center justify-center gap-2 rounded-md bg-gold text-base font-bold text-navy-950 hover:bg-gold-light">
-                    <WhatsappLogo size={24} weight="fill" aria-hidden="true" /> WhatsApp
+                  <a href={whatsappUrl(c, WHATSAPP_INTRO)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-[6px] bg-white text-sm font-bold text-carbon transition-[background-color,transform] duration-200 ease-ho hover:bg-mist active:scale-[0.97]">
+                    <WhatsappLogo size={20} weight="fill" aria-hidden="true" /> WhatsApp
                   </a>
                 </div>
               </li>
@@ -61,12 +55,12 @@ export default function Contact() {
           </ul>
           <div className="mt-4">
             <a href={`mailto:${business.email}`} className={line}>
-              <EnvelopeSimple size={30} weight="light" className="shrink-0 text-gold" aria-hidden="true" />
-              <span className="min-w-0"><span className={label}>Email</span><span className="block break-words text-lg font-semibold">{business.email}</span></span>
+              <EnvelopeSimple size={26} weight="regular" className="shrink-0 text-orange" aria-hidden="true" />
+              <span className="min-w-0"><span className={label}>Email</span><span className="block break-words text-base font-semibold">{business.email}</span></span>
             </a>
             <a href={business.instagramUrl} target="_blank" rel="noopener noreferrer" className={line}>
-              <InstagramLogo size={30} weight="light" className="shrink-0 text-gold" aria-hidden="true" />
-              <span><span className={label}>Instagram</span><span className="block text-lg font-semibold">{business.instagram}</span></span>
+              <InstagramLogo size={26} weight="regular" className="shrink-0 text-orange" aria-hidden="true" />
+              <span><span className={label}>Instagram</span><span className="block text-base font-semibold">{business.instagram}</span></span>
             </a>
           </div>
         </Reveal>

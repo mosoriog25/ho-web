@@ -1,31 +1,34 @@
-import { ChatsCircle, Clock, Medal, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
-import Reveal from "./Reveal";
-import Stripes from "./Stripes";
+import { Phone, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
+import { Reveal } from "./home/motion";
+import { container, eyebrow, h2 } from "./home/ui";
+import { contacts, telHref, whatsappUrl, WHATSAPP_INTRO } from "@/config/business";
 
-const items = [
-  { icon: ShieldCheck, title: "Confianza", text: "Trabajo transparente y de calidad." },
-  { icon: Clock, title: "Ahorro de tiempo", text: "Todo en un solo lugar." },
-  { icon: ChatsCircle, title: "Atención cercana", text: "Te explicamos todo de forma simple." },
-  { icon: Medal, title: "Experiencia", text: "Profesionales comprometidos." },
-];
+const link =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-[6px] text-[14px] font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-[6px] transition-colors duration-200 ease-ho hover:text-graphite";
 
+/** Nosotros: compacto, humano y con datos reales. */
 export default function About() {
   return (
-    <section id="nosotros" aria-labelledby="nosotros-t" className="relative overflow-hidden bg-navy-950 py-16 sm:py-24">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[5fr_7fr] lg:gap-20">
+    <section id="nosotros" aria-labelledby="nosotros-t" className="bg-warm py-16 sm:py-24">
+      <div className={`${container} grid gap-10 lg:grid-cols-[7fr_5fr] lg:gap-16`}>
         <Reveal>
-          <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[0.2em] text-gold-light"><Stripes /> Por qué elegir <span translate="no">H&amp;O</span></p>
-          <h2 id="nosotros-t" className="mt-4 font-display text-[2.15rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem]">Tu auto en buenas manos</h2>
-          <p className="mt-5 max-w-[30rem] text-xl text-silver">Somos Diego Hofer y Cristóbal Hofer, hermanos y fundadores de HO Motors. Compartimos una pasión por el mundo automotriz y creamos este proyecto para entregar un servicio cercano, confiable y transparente. Nuestro objetivo es hacer más fácil todo lo relacionado con tu vehículo, acompañándote con soluciones simples, atención personalizada y compromiso en cada trabajo.</p>
+          <p className={`${eyebrow} text-graphite`}><span aria-hidden="true" className="size-1.5 rounded-full bg-orange" /> Nosotros</p>
+          <h2 id="nosotros-t" className={`${h2} mt-4`}>Dos hermanos. Un solo contacto.</h2>
+          {/* Texto oficial entregado por H&O: no reemplazar ni reinterpretar. */}
+          <p className="mt-6 max-w-[36rem] text-[1.0625rem] leading-relaxed text-graphite">Somos Diego Hofer y Cristóbal Hofer, hermanos y fundadores de HO Motors. Compartimos una pasión por el mundo automotriz y creamos este proyecto para entregar un servicio cercano, confiable y transparente. Nuestro objetivo es hacer más fácil todo lo relacionado con tu vehículo, acompañándote con soluciones simples, atención personalizada y compromiso en cada trabajo.</p>
         </Reveal>
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:gap-x-10 sm:gap-y-9 lg:pt-4">
-          {items.map(({ icon: Icon, title, text }, i) => (
-            <li key={title}>
-              <Reveal delay={i * 70}>
-                <div className="border-t-2 border-gold/70 pt-5">
-                  <Icon size={38} weight="light" className="text-gold" aria-hidden="true" />
-                  <h3 className="mt-3 font-display text-lg font-bold uppercase leading-snug tracking-wide sm:text-xl">{title}</h3>
-                  <p className="mt-1.5 text-lg text-silver sm:text-xl">{text}</p>
+
+        <ul className="flex flex-col gap-4 lg:pt-10">
+          {contacts.map((c, i) => (
+            <li key={c.id}>
+              <Reveal delay={0.06 * (i + 1)}>
+                <div className="rounded-[16px] border border-mist bg-white p-5">
+                  <p className="text-[1.375rem] font-extrabold leading-tight text-carbon">{c.name}</p>
+                  <p className="mt-0.5 text-[13px] text-graphite/70">Hermano y fundador</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-6 border-t border-mist pt-2">
+                    <a href={telHref(c)} className={link}><Phone size={16} weight="bold" aria-hidden="true" /> {c.phoneDisplay}</a>
+                    <a href={whatsappUrl(c, WHATSAPP_INTRO)} target="_blank" rel="noopener noreferrer" className={link}><WhatsappLogo size={16} weight="fill" aria-hidden="true" /> WhatsApp</a>
+                  </div>
                 </div>
               </Reveal>
             </li>

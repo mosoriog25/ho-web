@@ -23,7 +23,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // respeta la zona segura del iPhone (notch, Dynamic Island, barra inferior)
-  themeColor: "#020B12",
+  themeColor: "#111315",
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -13,8 +13,8 @@ export function GET() {
     scope: "/admin",
     display: "standalone",
     orientation: "portrait",
-    theme_color: "#020B12",
-    background_color: "#020B12",
+    theme_color: "#111315",
+    background_color: "#111315",
     categories: ["business", "productivity"],
     icons: [
       { src: "/pwa/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

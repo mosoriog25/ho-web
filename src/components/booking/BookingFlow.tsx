@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, CheckCircle, PaperPlaneTilt } from "@phosphor-icons/react";
 import ServiceIcon from "../ServiceIcon";
 import ContactChooser from "../ContactChooser";
-import { Field, Progress, StickyActions, ghostBtn, inputClass, primaryBtn } from "./ui";
+import { Field, Progress, StickyActions, alertBox, ghostBtn, inputClass, outlineBtn, primaryBtn, stepTitle, textLink } from "../home/flow-ui";
 import { bookableServices, serviceById, type ServiceId } from "@/config/services";
 import { formatDateLong, formatDayShort } from "@/lib/chile-time";
 import { hoMode } from "@/config/booking";
@@ -143,7 +143,7 @@ export default function BookingFlow() {
   }
 
   const heading = (text: string) => (
-    <h1 ref={headingRef} tabIndex={-1} className="rise mt-5 font-display text-[2rem] font-bold leading-[1.1] tracking-tight outline-none sm:text-4xl">
+    <h1 ref={headingRef} tabIndex={-1} className={stepTitle}>
       {text}
     </h1>
   );
@@ -152,31 +152,31 @@ export default function BookingFlow() {
   if (step === "done" && code) {
     return (
       <div className="text-center sm:text-left">
-        <svg viewBox="0 0 80 80" className="mx-auto size-20 text-gold sm:mx-0" aria-hidden="true">
+        <svg viewBox="0 0 80 80" className="mx-auto size-20 text-orange sm:mx-0" aria-hidden="true">
           <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="draw-ring" />
           <path d="M24 41l11 11 21-23" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" />
         </svg>
-        <h1 ref={headingRef} tabIndex={-1} className="rise mt-6 font-display text-[2rem] font-bold leading-[1.1] outline-none sm:text-4xl" style={{ "--i": 3 } as React.CSSProperties}>
+        <h1 ref={headingRef} tabIndex={-1} className={`${stepTitle} !mt-6`} style={{ "--i": 3 } as React.CSSProperties}>
           Solicitud recibida
         </h1>
-        <p className="rise mt-3 text-xl text-ivory" style={{ "--i": 4 } as React.CSSProperties}>
+        <p className="rise mt-3 text-xl text-carbon" style={{ "--i": 4 } as React.CSSProperties}>
           H&amp;O revisará tu solicitud y confirmará tu hora.
         </p>
-        <div className="rise mt-8 rounded-md border border-gold/30 bg-navy-900 p-5 text-left" style={{ "--i": 5 } as React.CSSProperties}>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-silver">Tu referencia</p>
-          <p className="mt-1 font-display text-3xl font-bold tracking-wider text-gold-light">{code}</p>
+        <div className="rise mt-8 rounded-[12px] border border-mist bg-white p-5 text-left" style={{ "--i": 5 } as React.CSSProperties}>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-graphite">Tu referencia</p>
+          <p className="mt-1 font-display text-3xl font-bold tracking-wider text-carbon">{code}</p>
           <dl className="mt-5 grid gap-3 text-lg">
             <Row k="Servicio" v={service?.title ?? ""} />
             <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} />
             <Row k="Hora solicitada" v={`${formatDateLong(d.date!)}, ${d.time}`} />
           </dl>
-          <p className="mt-5 border-t border-gold/20 pt-4 text-base text-silver">
-            Esta hora todavía <strong className="text-ivory">no está confirmada</strong>. Guarda tu referencia por si necesitas consultar.
+          <p className="mt-5 border-t border-mist pt-4 text-base text-graphite">
+            Esta hora todavía <strong className="text-carbon">no está confirmada</strong>. Guarda tu referencia por si necesitas consultar.
           </p>
         </div>
         <div className="rise mt-8 flex flex-col gap-3 sm:flex-row" style={{ "--i": 6 } as React.CSSProperties}>
           <Link href="/" className={`${primaryBtn} sm:w-auto`}>Volver al inicio</Link>
-          <ContactChooser kind="whatsapp" className="press inline-flex min-h-16 items-center justify-center rounded-md border-2 border-gold/80 px-6 text-base font-bold text-ivory hover:bg-gold hover:text-navy-950">
+          <ContactChooser kind="whatsapp" className={`${outlineBtn} !min-h-14`}>
             Consultar por WhatsApp
           </ContactChooser>
         </div>
@@ -194,7 +194,7 @@ export default function BookingFlow() {
       {/* ------------------------------------------------------------ 1. servicio */}
       {step === 1 && (
         <div>
-          <p className="mt-3 text-lg text-silver">Toca el servicio que necesitas.</p>
+          <p className="mt-3 text-lg text-graphite">Toca el servicio que necesitas.</p>
           <ul className="mt-6 flex flex-col gap-3">
             {bookableServices.map((s) => (
               <li key={s.id}>
@@ -204,24 +204,24 @@ export default function BookingFlow() {
                     set("serviceId", s.id);
                     push(2);
                   }}
-                  className="press group flex min-h-24 w-full items-center gap-5 rounded-md border border-gold/30 bg-navy-900 px-5 py-4 text-left hover:border-gold hover:bg-navy-800"
+                  className="press group flex min-h-24 w-full items-center gap-5 rounded-[12px] border border-mist bg-white px-5 py-4 text-left hover:border-carbon"
                 >
-                  <span className="text-gold transition-colors group-hover:text-gold-light"><ServiceIcon name={s.icon} size={60} iconSize={28} /></span>
+                  <span className="text-carbon transition-colors group-hover:text-orange"><ServiceIcon name={s.icon} size={60} iconSize={28} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-display text-xl font-bold uppercase tracking-wide">{s.title}</span>
-                    <span className="mt-0.5 block text-base text-silver">{s.text}</span>
+                    <span className="mt-0.5 block text-base text-graphite">{s.text}</span>
                   </span>
-                  <CaretRight size={26} className="shrink-0 text-gold transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  <CaretRight size={26} className="shrink-0 text-carbon transition-transform group-hover:text-orange group-hover:translate-x-1" aria-hidden="true" />
                 </button>
               </li>
             ))}
           </ul>
-          <div className="mt-8 rounded-md border border-gold/20 p-5">
+          <div className="mt-8 rounded-[12px] border border-mist p-5">
             <p className="text-lg font-semibold">¿Necesitas otra cosa?</p>
-            <p className="mt-1 text-base text-silver">Carrocería, pintura y consignación se ven primero con una cotización o una conversación.</p>
+            <p className="mt-1 text-base text-graphite">Carrocería, pintura y consignación se ven primero con una cotización o una conversación.</p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <Link href="/cotizar" className="press inline-flex min-h-14 items-center justify-center rounded-md border-2 border-gold/80 px-6 text-base font-bold hover:bg-gold hover:text-navy-950">Cotizar mi servicio</Link>
-              <ContactChooser kind="whatsapp" className="press inline-flex min-h-14 items-center justify-center rounded-md px-6 text-base font-semibold text-gold-light underline decoration-gold/60 underline-offset-4">
+              <Link href="/cotizar" className={`${outlineBtn} !min-h-14`}>Cotizar mi servicio</Link>
+              <ContactChooser kind="whatsapp" className="press inline-flex min-h-14 items-center justify-center rounded-[6px] px-6 text-base font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-[6px]">
                 Hablar con Diego o Cristóbal
               </ContactChooser>
             </div>
@@ -232,7 +232,7 @@ export default function BookingFlow() {
       {/* ------------------------------------------------------------ 2. vehículo */}
       {step === 2 && (
         <form onSubmit={submitVehicle} noValidate>
-          <p className="mt-3 text-lg text-silver">Servicio elegido: <strong className="text-ivory">{service?.title}</strong></p>
+          <p className="mt-3 text-lg text-graphite">Servicio elegido: <strong className="text-carbon">{service?.title}</strong></p>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Field id="b-plate" label="Patente" hint="Se usa para identificar tu auto." error={errors.plate}>
               <input id="b-plate" name="patente" value={d.plate} onChange={(e) => set("plate", e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="Ej: BBCD12" aria-invalid={!!errors.plate} aria-describedby={`b-plate-hint${errors.plate ? " b-plate-error" : ""}`} className={`${inputClass} font-bold tracking-widest`} />
@@ -257,12 +257,12 @@ export default function BookingFlow() {
       {/* ------------------------------------------------------------ 3. fecha y hora */}
       {step === 3 && (
         <div>
-          <p className="mt-3 text-lg text-silver">Estas son las horas libres. Tú pides una y H&amp;O la confirma.</p>
-          {notice && <p role="note" className="mt-3 rounded-md border border-gold/40 bg-gold/10 px-4 py-2.5 text-base font-semibold text-gold-light">{notice}</p>}
-          {formError && <p role="alert" className="mt-4 rounded-md border border-[#ff9b8f]/60 bg-[#ff9b8f]/10 p-4 text-base font-semibold text-[#ffb3a8]">{formError}</p>}
+          <p className="mt-3 text-lg text-graphite">Estas son las horas libres. Tú pides una y H&amp;O la confirma.</p>
+          {notice && <p role="note" className="mt-3 rounded-[10px] border border-mist bg-white px-4 py-2.5 text-base font-semibold text-carbon">{notice}</p>}
+          {formError && <p role="alert" className={`mt-4 ${alertBox}`}>{formError}</p>}
 
           {loadError && (
-            <div role="alert" className="mt-6 rounded-md border border-gold/30 p-5">
+            <div role="alert" className="mt-6 rounded-[12px] border border-mist bg-white p-5">
               <p className="text-lg font-semibold">No pudimos cargar las horas.</p>
               <button type="button" onClick={() => { setLoadError(false); loadAvailability(); }} className={`${primaryBtn} mt-4 sm:w-auto`}>Reintentar</button>
             </div>
@@ -270,17 +270,17 @@ export default function BookingFlow() {
 
           {!loadError && !availability && (
             <div className="mt-6 grid grid-cols-3 gap-3" aria-busy="true" aria-label="Cargando horas">
-              {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-20 animate-pulse rounded-md bg-ivory/10 motion-reduce:animate-none" />)}
+              {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-20 animate-pulse rounded-[10px] bg-mist motion-reduce:animate-none" />)}
             </div>
           )}
 
           {availability && days.length === 0 && (
-            <div className="mt-6 rounded-md border border-gold/30 p-5">
+            <div className="mt-6 rounded-[12px] border border-mist bg-white p-5">
               <p className="text-lg font-semibold">Por ahora no hay horas disponibles.</p>
-              <p className="mt-1 text-base text-silver">Llámanos o escríbenos y lo resolvemos contigo.</p>
+              <p className="mt-1 text-base text-graphite">Llámanos o escríbenos y lo resolvemos contigo.</p>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                 <ContactChooser kind="call" className={`${primaryBtn} sm:w-auto`}>Llamar</ContactChooser>
-                <ContactChooser kind="whatsapp" className="press inline-flex min-h-16 items-center justify-center rounded-md border-2 border-gold/80 px-6 text-base font-bold hover:bg-gold hover:text-navy-950">WhatsApp</ContactChooser>
+                <ContactChooser kind="whatsapp" className={`${outlineBtn} !min-h-14`}>WhatsApp</ContactChooser>
               </div>
             </div>
           )}
@@ -290,8 +290,8 @@ export default function BookingFlow() {
               <div className="mt-6 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Día</h2>
                 <div className="flex gap-2">
-                  <button type="button" aria-label="Días anteriores" disabled={page === 0} onClick={() => setPage((p) => p - 1)} className="press inline-flex size-12 items-center justify-center rounded-md border border-gold/40 text-gold-light disabled:opacity-30"><CaretLeft size={22} /></button>
-                  <button type="button" aria-label="Más días" disabled={(page + 1) * DAYS_PER_PAGE >= days.length} onClick={() => setPage((p) => p + 1)} className="press inline-flex size-12 items-center justify-center rounded-md border border-gold/40 text-gold-light disabled:opacity-30"><CaretRight size={22} /></button>
+                  <button type="button" aria-label="Días anteriores" disabled={page === 0} onClick={() => setPage((p) => p - 1)} className="press inline-flex size-12 items-center justify-center rounded-[8px] border border-carbon/25 text-carbon hover:border-carbon disabled:opacity-30"><CaretLeft size={22} /></button>
+                  <button type="button" aria-label="Más días" disabled={(page + 1) * DAYS_PER_PAGE >= days.length} onClick={() => setPage((p) => p + 1)} className="press inline-flex size-12 items-center justify-center rounded-[8px] border border-carbon/25 text-carbon hover:border-carbon disabled:opacity-30"><CaretRight size={22} /></button>
                 </div>
               </div>
               <div role="group" aria-label="Día" className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
@@ -299,7 +299,7 @@ export default function BookingFlow() {
                   const f = formatDayShort(day);
                   const on = activeDate === day;
                   return (
-                    <button key={day} type="button" aria-pressed={on} onClick={() => setD((p) => ({ ...p, date: day, time: undefined }))} className={`press flex min-h-20 flex-col items-center justify-center rounded-md border px-1 ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40 bg-navy-900 hover:border-gold"}`}>
+                    <button key={day} type="button" aria-pressed={on} onClick={() => setD((p) => ({ ...p, date: day, time: undefined }))} className={`press flex min-h-20 flex-col items-center justify-center rounded-[10px] border px-1 ${on ? "border-carbon bg-carbon text-white" : "border-carbon/20 bg-white hover:border-carbon"}`}>
                       <span className="text-sm font-semibold uppercase tracking-wider">{f.weekday}</span>
                       <span className="font-display text-2xl font-bold leading-none">{f.day}</span>
                       <span className="text-sm">{f.month}</span>
@@ -315,7 +315,7 @@ export default function BookingFlow() {
                     {availability[activeDate].map((t) => {
                       const on = d.time === t;
                       return (
-                        <button key={t} type="button" aria-pressed={on} onClick={() => set("time", t)} className={`press min-h-16 rounded-md border font-display text-xl font-bold ${on ? "border-gold bg-gold text-navy-950" : "border-gold/40 bg-navy-900 hover:border-gold"}`}>
+                        <button key={t} type="button" aria-pressed={on} onClick={() => set("time", t)} className={`press min-h-16 rounded-[10px] border font-display text-xl font-bold ${on ? "border-carbon bg-carbon text-white" : "border-carbon/20 bg-white hover:border-carbon"}`}>
                           {t}
                         </button>
                       );
@@ -330,7 +330,7 @@ export default function BookingFlow() {
             <button type="button" disabled={!activeDate || !d.time} onClick={() => { setD((p) => ({ ...p, date: activeDate })); push(4); }} className={primaryBtn}>
               Continuar <ArrowRight size={22} weight="bold" aria-hidden="true" />
             </button>
-            {!d.time && availability && days.length > 0 && <p className="mt-2 text-center text-base text-silver">Elige una hora para continuar.</p>}
+            {!d.time && availability && days.length > 0 && <p className="mt-2 text-center text-base text-graphite">Elige una hora para continuar.</p>}
             <button type="button" onClick={() => back(2)} className={`${ghostBtn} mt-2 w-full`}><ArrowLeft size={20} aria-hidden="true" /> Volver a mi auto</button>
           </StickyActions>
         </div>
@@ -339,12 +339,12 @@ export default function BookingFlow() {
       {/* ------------------------------------------------------------ 4. datos */}
       {step === 4 && (
         <form onSubmit={submitAll} noValidate>
-          <div className="mt-6 rounded-md border border-gold/30 bg-navy-900 p-5">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-silver">Tu solicitud</p>
+          <div className="mt-6 rounded-[12px] border border-mist bg-white p-5">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-graphite">Tu solicitud</p>
             <dl className="mt-3 grid gap-3 text-lg">
-              <Row k="Servicio" v={service?.title ?? ""} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(1)}>Cambiar</button>} />
-              <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(2)}>Cambiar</button>} />
-              <Row k="Hora" v={`${formatDateLong(d.date!)}, ${d.time}`} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-gold-light underline underline-offset-4" onClick={() => push(3)}>Cambiar</button>} />
+              <Row k="Servicio" v={service?.title ?? ""} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-[6px]" onClick={() => push(1)}>Cambiar</button>} />
+              <Row k="Auto" v={`${d.brand} ${d.model} · ${formatPlate(d.plate)}`} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-[6px]" onClick={() => push(2)}>Cambiar</button>} />
+              <Row k="Hora" v={`${formatDateLong(d.date!)}, ${d.time}`} action={<button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center px-2 text-base font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-[6px]" onClick={() => push(3)}>Cambiar</button>} />
             </dl>
           </div>
 
@@ -370,8 +370,8 @@ export default function BookingFlow() {
             </Field>
           </div>
 
-          {formError && <p role="alert" className="mt-5 rounded-md border border-[#ff9b8f]/60 bg-[#ff9b8f]/10 p-4 text-base font-semibold text-[#ffb3a8]">{formError}</p>}
-          <p className="mt-5 text-base text-silver">Esto es una <strong className="text-ivory">solicitud de hora</strong>. H&amp;O la revisará y te confirmará. Usaremos tus datos solo para gestionarla.</p>
+          {formError && <p role="alert" className={`mt-5 ${alertBox}`}>{formError}</p>}
+          <p className="mt-5 text-base text-graphite">Esto es una <strong className="text-carbon">solicitud de hora</strong>. H&amp;O la revisará y te confirmará. Usaremos tus datos solo para gestionarla.</p>
 
           <StickyActions>
             <button type="submit" disabled={sending} className={primaryBtn}>
@@ -389,7 +389,7 @@ function Row({ k, v, action }: { k: string; v: string; action?: React.ReactNode 
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <dt className="text-sm text-silver">{k}</dt>
+        <dt className="text-sm text-graphite">{k}</dt>
         <dd className="font-semibold">{v}</dd>
       </div>
       {action}

@@ -22,12 +22,12 @@ export default function QuoteActions({ q }: { q: Quote }) {
   };
   return (
     <div className="flex flex-col gap-3">
+      {q.status === "nueva" && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => void move("en_revision", "Marcada en revisión")}>Marcar en revisión</button>}
+      {q.status === "en_revision" && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => void move("respondida", "Marcada como respondida")}>Marcar respondida</button>}
       <div className="grid grid-cols-2 gap-3">
         <a href={toTelHref(q.customer.phone)} className={btnOutline}><Phone size={22} weight="bold" aria-hidden="true" /> Llamar</a>
         <a href={customerWhatsAppUrl(q.customer.phone, msgHello(q.customer.name))} target="_blank" rel="noopener noreferrer" className={btnOutline}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /> WhatsApp</a>
       </div>
-      {q.status === "nueva" && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => void move("en_revision", "Marcada en revisión")}>Marcar en revisión</button>}
-      {q.status === "en_revision" && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => void move("respondida", "Marcada como respondida")}>Marcar respondida</button>}
       {q.status === "respondida" && <button type="button" className={btnOutline} onClick={() => void move("en_revision", "Vuelta a revisión")}>Volver a revisión</button>}
     </div>
   );

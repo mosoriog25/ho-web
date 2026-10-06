@@ -1,27 +1,30 @@
 import { InstagramLogo } from "@phosphor-icons/react/dist/ssr";
-import Logo from "./Logo";
+import BrandLogo from "./home/BrandLogo";
+import { container } from "./home/ui";
 import { business, contacts, navLinks, telHref } from "@/config/business";
+
+const link = "inline-flex min-h-11 items-center text-[14px] text-steel transition-colors duration-200 ease-ho hover:text-white";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-gold/25 bg-navy-950 pb-32 pt-12 md:pb-12">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-        <Logo className="h-12 w-auto self-start" priority={false} />
+    <footer className="ho-dark border-t border-white/10 bg-carbon pb-28 pt-12 text-white md:pb-10">
+      <div className={`${container} flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between`}>
+        <BrandLogo variant="white" className="h-14 w-auto self-start" />
         <nav aria-label="Pie de página">
-          <ul className="flex flex-wrap gap-x-8 gap-y-1">
-            {navLinks.map((l) => (
-              <li key={l.href}><a href={l.href} className="nav-link inline-flex min-h-12 min-w-11 items-center px-1 text-base text-ivory/90 hover:text-gold-light">{l.label}</a></li>
+          <ul className="flex flex-wrap gap-x-7 gap-y-0">
+            {[...navLinks, { href: "#contacto", label: "Contacto" }].map((l) => (
+              <li key={l.href}><a href={l.href} className={link}>{l.label}</a></li>
             ))}
           </ul>
         </nav>
-        <div className="flex flex-col gap-1 text-base">
-          <a href={business.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 hover:text-gold-light"><InstagramLogo size={24} weight="light" className="text-gold" aria-hidden="true" /> {business.instagram}</a>
+        <div className="flex flex-col">
+          <a href={business.instagramUrl} target="_blank" rel="noopener noreferrer" className={`${link} gap-2`}><InstagramLogo size={18} weight="regular" aria-hidden="true" /> {business.instagram}</a>
           {contacts.map((c) => (
-            <a key={c.id} href={telHref(c)} className="inline-flex min-h-12 items-center hover:text-gold-light">{c.name.split(" ")[0]}: {c.phoneDisplay}</a>
+            <a key={c.id} href={telHref(c)} className={link}>{c.name.split(" ")[0]}: {c.phoneDisplay}</a>
           ))}
         </div>
       </div>
-      <p className="mx-auto mt-8 max-w-7xl px-5 text-sm text-silver sm:px-8">© {new Date().getFullYear()} {business.name}.</p>
+      <p className={`${container} mt-8 text-[12px] text-steel`}>© {new Date().getFullYear()} {business.name}, {business.descriptor}.</p>
     </footer>
   );
 }

@@ -87,18 +87,18 @@ export default function AdminProvider({ children, staff = null }: { children: Re
       {children}
       <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6">
         {t && (
-          <div key={t.id} className="rise pointer-events-auto w-full max-w-md rounded-md border border-gold/60 bg-navy-800 p-3 pl-4 shadow-2xl shadow-black/60">
+          <div key={t.id} className="admin-in on-dark pointer-events-auto w-full max-w-md rounded-xl bg-carbon p-3 pl-4 text-white shadow-2xl shadow-black/40">
             <div className="flex items-center justify-between gap-2">
               <p className="text-lg font-bold">{t.message}</p>
-              <button type="button" aria-label="Cerrar aviso" onClick={() => setT(null)} className="press -mr-1 inline-flex size-12 shrink-0 items-center justify-center rounded-md text-silver"><X size={20} /></button>
+              <button type="button" aria-label="Cerrar aviso" onClick={() => setT(null)} className="press -mr-1 inline-flex size-12 shrink-0 items-center justify-center rounded-lg text-steel hover:text-white"><X size={20} /></button>
             </div>
             {t.actions.length > 0 && (
               <div className="-ml-2 flex flex-wrap gap-1">
                 {t.actions.map((a) =>
                   a.href ? (
-                    <a key={a.label} href={a.href} target="_blank" rel="noopener noreferrer" onClick={() => setT(null)} className="press inline-flex min-h-12 items-center rounded-md px-3 text-base font-bold text-gold-light hover:bg-gold/15">{a.label === "Avisar" ? "Avisar por WhatsApp" : a.label}</a>
+                    <a key={a.label} href={a.href} target="_blank" rel="noopener noreferrer" onClick={() => setT(null)} className="press inline-flex min-h-12 items-center rounded-md px-3 text-base font-bold text-orange hover:bg-white/10">{a.label === "Avisar" ? "Avisar por WhatsApp" : a.label}</a>
                   ) : (
-                    <button key={a.label} type="button" onClick={() => { a.onClick?.(); setT(null); }} className="press inline-flex min-h-12 items-center rounded-md px-3 text-base font-bold text-gold-light hover:bg-gold/15">{a.label}</button>
+                    <button key={a.label} type="button" onClick={() => { a.onClick?.(); setT(null); }} className="press inline-flex min-h-12 items-center rounded-md px-3 text-base font-bold text-orange hover:bg-white/10">{a.label}</button>
                   ),
                 )}
               </div>

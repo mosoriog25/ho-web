@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { Field, inputClass, primaryBtn, ghostBtn } from "../booking/ui";
+import BrandLogo from "../home/BrandLogo";
+import { Field, btnGhost as ghostBtn, btnPrimary as primaryBtn, inputCls as inputClass } from "./ui";
 import { getRememberedAdminEmail, subscribeRememberedAdminEmail } from "@/lib/admin-memory";
 import { isValidEmail } from "@/lib/validation";
 
@@ -22,10 +23,10 @@ const AUTH_METHOD: "link" | "code" = "link";
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="admin-root grid min-h-[100dvh] place-items-center bg-navy-950 px-6 py-10 text-ivory">
+    <div className="admin-root grid min-h-[100dvh] place-items-center bg-warm px-6 py-10 text-carbon">
       <main className="w-full max-w-md">
-        <Image src="/images/branding/badge.png" alt="H&O" width={80} height={80} className="mx-auto" />
-        <h1 className="mt-5 text-center font-display text-2xl font-bold">H&amp;O Admin</h1>
+        <BrandLogo className="mx-auto h-20 w-auto" priority />
+        <h1 className="mt-5 text-center font-display text-2xl font-extrabold">H&amp;O Admin</h1>
         {children}
       </main>
     </div>
@@ -63,7 +64,7 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
   if (access === "config" || access === "unavailable") {
     return (
       <Frame>
-        <p role="alert" className="mt-4 text-center text-lg text-silver">
+        <p role="alert" className="mt-4 text-center text-lg text-graphite">
           {access === "config" ? "H&O Admin todavía no está configurado en este equipo." : "No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo."}
         </p>
         <button type="button" onClick={() => router.refresh()} className={`${primaryBtn} mt-6`}>Reintentar</button>
@@ -75,11 +76,11 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
     return (
       <Frame>
         <h2 className="mt-6 text-center text-xl font-bold">Acceso denegado</h2>
-        <p className="mt-2 text-center text-lg text-silver">
-          La cuenta <strong className="break-all text-ivory">{deniedEmail}</strong> no tiene permiso para entrar a H&amp;O Admin.
+        <p className="mt-2 text-center text-lg text-graphite">
+          La cuenta <strong className="break-all text-carbon">{deniedEmail}</strong> no tiene permiso para entrar a H&amp;O Admin.
         </p>
         <button type="button" disabled={busy} onClick={signOut} className={`${primaryBtn} mt-6`}>Cerrar sesión</button>
-        <p className="mt-4 text-center"><Link href="/" className="text-base font-semibold text-gold-light underline underline-offset-4">Ir a la web de H&amp;O</Link></p>
+        <p className="mt-4 text-center"><Link href="/" className="text-base font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-4">Ir a la web de H&amp;O</Link></p>
       </Frame>
     );
   }
@@ -126,8 +127,8 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
     <Frame>
       {step === "email" ? (
         <form onSubmit={sendCode} noValidate className="mt-6 flex flex-col gap-5">
-          <p className="text-center text-lg text-silver">{AUTH_METHOD === "link" ? "Escribe tu correo y te enviamos un enlace para entrar." : "Escribe tu correo y te enviamos un código para entrar."}</p>
-          {linkFailed && <p role="alert" className="text-center text-base font-semibold text-[#ffb3a8]">Ese enlace ya no sirve. Pide uno nuevo y ábrelo en este mismo equipo.</p>}
+          <p className="text-center text-lg text-graphite">{AUTH_METHOD === "link" ? "Escribe tu correo y te enviamos un enlace para entrar." : "Escribe tu correo y te enviamos un código para entrar."}</p>
+          {linkFailed && <p role="alert" className="text-center text-base font-semibold text-[#b42318]">Ese enlace ya no sirve. Pide uno nuevo y ábrelo en este mismo equipo.</p>}
           <Field id="admin-email" label="Tu correo" hint={remembered && typed === null ? "Último correo usado en este equipo." : undefined} error={error}>
             <input id="admin-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required ref={emailRef} value={email} onChange={(e) => setTyped(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "admin-email-error" : undefined} className={inputClass} />
           </Field>
@@ -138,19 +139,19 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
         </form>
       ) : AUTH_METHOD === "link" ? (
         <div className="mt-6 flex flex-col gap-5">
-          <p role="status" className="text-center text-lg text-silver">
-            Si <strong className="break-all text-ivory">{email}</strong> tiene acceso, te enviamos un enlace de acceso. Ábrelo desde el correo, <strong className="text-ivory">en este mismo equipo y navegador</strong>, para entrar.
+          <p role="status" className="text-center text-lg text-graphite">
+            Si <strong className="break-all text-carbon">{email}</strong> tiene acceso, te enviamos un enlace de acceso. Ábrelo desde el correo, <strong className="text-carbon">en este mismo equipo y navegador</strong>, para entrar.
           </p>
-          <p className="text-center text-sm text-silver">Revisa también la carpeta de spam. El enlace sirve una sola vez.</p>
+          <p className="text-center text-sm text-graphite">Revisa también la carpeta de spam. El enlace sirve una sola vez.</p>
           <div className="flex flex-col items-center gap-1">
             <button type="button" disabled={busy} onClick={() => void sendCode()} className={ghostBtn}>Enviar otro enlace</button>
             <button type="button" disabled={busy} onClick={() => { setTyped(""); setStep("email"); setError(""); }} className={ghostBtn}>Usar otro correo</button>
           </div>
-          {error && <p role="alert" className="text-center text-base font-semibold text-[#ffb3a8]">{error}</p>}
+          {error && <p role="alert" className="text-center text-base font-semibold text-[#b42318]">{error}</p>}
         </div>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); if (code.length === CODE_LENGTH) void verify(code); }} noValidate className="mt-6 flex flex-col gap-5">
-          <p className="text-center text-lg text-silver">Si <strong className="break-all text-ivory">{email}</strong> tiene acceso, te enviamos un código de {CODE_LENGTH} dígitos. Escríbelo aquí.</p>
+          <p className="text-center text-lg text-graphite">Si <strong className="break-all text-carbon">{email}</strong> tiene acceso, te enviamos un código de {CODE_LENGTH} dígitos. Escríbelo aquí.</p>
           <Field id="admin-code" label={`Código de ${CODE_LENGTH} dígitos`} error={error}>
             <input ref={codeRef} id="admin-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={CODE_LENGTH} value={code} onChange={(e) => onCode(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "admin-code-error" : undefined} className={`${inputClass} text-center text-3xl font-bold tracking-[0.5em]`} />
           </Field>
@@ -159,7 +160,7 @@ export default function AdminGate({ access, email: deniedEmail }: Props) {
             <button type="button" disabled={busy} onClick={() => { setTyped(""); setStep("email"); setError(""); }} className={ghostBtn}>Usar otro correo</button>
             <button type="button" disabled={busy} onClick={() => void sendCode()} className={ghostBtn}>Enviar un código nuevo</button>
           </div>
-          <p className="text-center text-sm text-silver">También puedes tocar el botón del correo si lo abres en este mismo equipo.</p>
+          <p className="text-center text-sm text-graphite">También puedes tocar el botón del correo si lo abres en este mismo equipo.</p>
         </form>
       )}
     </Frame>

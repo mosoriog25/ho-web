@@ -1,7 +1,8 @@
 // Datos del negocio: edita aquí y se actualiza toda la web.
 // Los campos vacíos ("") no se muestran en la página.
 export const business = {
-  name: "H&O Servicio Automotriz",
+  name: "H&O Motors",
+  descriptor: "Servicio Automotriz",
   shortName: "H&O",
   domain: "https://homotors.cl",
   email: "revisionhomotors@gmail.com",
@@ -49,7 +50,7 @@ export const whatsappUrl = (c: Contact, text?: string) =>
 export const navLinks = [
   { href: "#inicio", label: "Inicio" },
   { href: "#servicios", label: "Servicios" },
+  { href: "#como-funciona", label: "Cómo funciona" },
+  { href: "#trabajos", label: "Trabajos" },
   { href: "#nosotros", label: "Nosotros" },
-  { href: "#galeria", label: "Galería" },
-  { href: "#contacto", label: "Contacto" },
 ];

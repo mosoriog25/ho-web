@@ -10,7 +10,7 @@ type Key = "nombre" | "telefono" | "vehiculo" | "servicio" | "contacto";
 type Errors = Partial<Record<Key, string>>;
 
 const field =
-  "mt-2 block min-h-14 w-full rounded-md border border-gold/40 bg-navy-950 px-4 text-lg text-ivory placeholder:text-silver/80 focus:border-gold aria-[invalid=true]:border-[#ff9b8f]";
+  "mt-2 block min-h-14 w-full rounded-[10px] border border-white/25 bg-white/5 px-4 text-[17px] text-white placeholder:text-steel focus:border-orange aria-[invalid=true]:border-[#ff9b8f] [&>option]:text-carbon";
 
 export default function ServiceForm() {
   const [errors, setErrors] = useState<Errors>({});
@@ -49,9 +49,9 @@ export default function ServiceForm() {
   const aria = (k: Key) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `e-${k}` : undefined });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="rounded-md border border-gold/30 bg-navy-900 p-6 sm:p-8">
-      <h3 className="font-display text-2xl font-bold">Solicita tu servicio</h3>
-      <p className="mt-1 text-base text-silver">Te responderemos por WhatsApp.</p>
+    <form onSubmit={onSubmit} noValidate className="rounded-[16px] border border-white/15 bg-white/[0.04] p-6 sm:p-8">
+      <h3 className="text-2xl font-extrabold">Solicita tu servicio</h3>
+      <p className="mt-1 text-base text-steel">Te responderemos por WhatsApp.</p>
       <div className="mt-6 grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="f-nombre" className="text-base font-semibold">Nombre</label>
@@ -78,7 +78,7 @@ export default function ServiceForm() {
         </div>
       </div>
       <div className="mt-5">
-        <label htmlFor="f-mensaje" className="text-base font-semibold">Mensaje <span className="font-normal text-silver">(opcional)</span></label>
+        <label htmlFor="f-mensaje" className="text-base font-semibold">Mensaje <span className="font-normal text-steel">(opcional)</span></label>
         <textarea id="f-mensaje" name="mensaje" rows={4} className={`${field} py-3`} />
       </div>
       <fieldset className="mt-5" aria-describedby={errors.contacto ? "e-contacto" : undefined}>
@@ -87,7 +87,7 @@ export default function ServiceForm() {
           {contacts.map((c) => (
             <label key={c.id} className="relative block cursor-pointer">
               <input id={`f-contacto-${c.id}`} type="radio" name="contacto" value={c.id} className="peer sr-only" />
-              <span className="press flex min-h-14 items-center justify-center rounded-md border border-gold/40 bg-navy-950 px-4 text-lg font-semibold peer-checked:border-gold peer-checked:bg-gold peer-checked:text-navy-950 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold-light">
+              <span className="flex min-h-14 items-center justify-center rounded-[10px] border border-white/25 bg-white/5 px-4 text-lg font-semibold transition-[background-color,border-color,color,transform] duration-200 ease-ho active:scale-[0.98] peer-checked:border-orange peer-checked:bg-orange peer-checked:text-carbon peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
                 {c.name}
               </span>
             </label>
@@ -97,7 +97,7 @@ export default function ServiceForm() {
       </fieldset>
       <button
         type="submit"
-        className="press mt-6 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-md bg-gold px-5 text-[0.95rem] font-bold uppercase tracking-wide text-navy-950 hover:bg-gold-light sm:text-base"
+        className="mt-6 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-[6px] bg-orange px-5 text-[0.95rem] font-bold uppercase tracking-[0.1em] text-carbon transition-[background-color,transform] duration-200 ease-ho hover:bg-[#ff6236] active:scale-[0.97] sm:text-base"
       >
         <PaperPlaneTilt size={22} weight="bold" className="shrink-0" aria-hidden="true" /> Enviar solicitud por WhatsApp
       </button>

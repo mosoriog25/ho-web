@@ -30,12 +30,12 @@ export default function PhotoViewer({ photos, index, onIndex, onClose, label }: 
 
   const i = index ?? 0;
   return (
-    <dialog ref={ref} onClose={onClose} aria-label={label} className="m-0 h-[100dvh] max-h-none w-screen max-w-none overscroll-contain bg-navy-950 p-0 text-ivory backdrop:bg-navy-950">
+    <dialog ref={ref} onClose={onClose} aria-label={label} className="m-0 h-[100dvh] max-h-none w-screen max-w-none overscroll-contain bg-carbon p-0 text-white backdrop:bg-carbon">
       {open && (
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <p className="font-display text-xl font-bold" aria-live="polite">Foto {i + 1} de {photos.length}</p>
-            <button type="button" onClick={onClose} aria-label="Cerrar fotos" className="press inline-flex min-h-14 items-center gap-2 rounded-md border border-gold/50 px-4 text-base font-bold"><X size={24} aria-hidden="true" /> Cerrar</button>
+            <button type="button" onClick={onClose} aria-label="Cerrar fotos" className="press inline-flex min-h-14 items-center gap-2 rounded-md border border-white/50 px-4 text-base font-bold"><X size={24} aria-hidden="true" /> Cerrar</button>
           </div>
           <div className="relative min-h-0 flex-1 overflow-auto [touch-action:pan-x_pan-y_pinch-zoom]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,8 +43,8 @@ export default function PhotoViewer({ photos, index, onIndex, onClose, label }: 
           </div>
           {photos.length > 1 && (
             <div className="grid grid-cols-2 gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-              <button type="button" disabled={i === 0} onClick={() => onIndex(i - 1)} className="press inline-flex min-h-16 items-center justify-center gap-2 rounded-md border-2 border-gold/70 text-lg font-bold disabled:opacity-30"><CaretLeft size={24} aria-hidden="true" /> Anterior</button>
-              <button type="button" disabled={i === photos.length - 1} onClick={() => onIndex(i + 1)} className="press inline-flex min-h-16 items-center justify-center gap-2 rounded-md border-2 border-gold/70 text-lg font-bold disabled:opacity-30">Siguiente <CaretRight size={24} aria-hidden="true" /></button>
+              <button type="button" disabled={i === 0} onClick={() => onIndex(i - 1)} className="press inline-flex min-h-16 items-center justify-center gap-2 rounded-md border-2 border-white/70 text-lg font-bold disabled:opacity-30"><CaretLeft size={24} aria-hidden="true" /> Anterior</button>
+              <button type="button" disabled={i === photos.length - 1} onClick={() => onIndex(i + 1)} className="press inline-flex min-h-16 items-center justify-center gap-2 rounded-md border-2 border-white/70 text-lg font-bold disabled:opacity-30">Siguiente <CaretRight size={24} aria-hidden="true" /></button>
             </div>
           )}
         </div>

@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { Camera } from "@phosphor-icons/react";
 import QuoteActions from "./QuoteActions";
-import { EmptyState, cleanName, quoteLabel } from "./ui";
+import { EmptyState, LoadingState, PageHeader, PlateChip, QuoteChip, cleanName } from "./ui";
 import { serviceById } from "@/config/services";
 import { useAdminData } from "@/lib/data/use-admin";
 import type { Quote, QuoteStatus } from "@/lib/data/types";
-import { formatPlate } from "@/lib/validation";
 
 const tabs: QuoteStatus[] = ["nueva", "en_revision", "respondida"];
 const tabText: Record<QuoteStatus, string> = { nueva: "Nuevas", en_revision: "En revisión", respondida: "Respondidas" };
@@ -21,21 +20,25 @@ const emptyText: Record<QuoteStatus, string> = {
 export default function QuotesScreen() {
   const data = useAdminData();
   const [tab, setTab] = useState<QuoteStatus>("nueva");
-  if (!data.ready) return <div className="h-96 animate-pulse rounded-md bg-ivory/5 motion-reduce:animate-none" aria-busy="true" />;
+  if (!data.ready) return <LoadingState />;
 
   const by = (s: QuoteStatus) => data.quotes.filter((q) => q.status === s).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const list = by(tab);
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-[2rem] font-bold leading-tight sm:text-4xl">Cotizaciones</h1>
+      <PageHeader title="Cotizaciones" />
       <div role="tablist" aria-label="Estado de las cotizaciones" className="grid grid-cols-3 gap-2">
-        {tabs.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`press flex min-h-16 flex-col items-center justify-center rounded-md border-2 px-1 text-base font-bold ${tab === t ? "border-gold bg-gold text-navy-950" : "border-gold/30"}`}>
-            {tabText[t]}
-            <span className={`text-sm ${tab === t ? "" : "text-gold-light"}`}>{by(t).length}</span>
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const n = by(t).length;
+          const on = tab === t;
+          return (
+            <button key={t} type="button" role="tab" aria-selected={on} onClick={() => setTab(t)} className={`press flex min-h-16 flex-col items-center justify-center rounded-lg border-2 px-1 text-[0.9375rem] font-bold ${on ? "border-carbon bg-carbon text-white" : "border-steel bg-white text-carbon"}`}>
+              {tabText[t]}
+              <span className={`mt-0.5 grid min-w-6 place-items-center rounded-full px-1.5 text-sm font-extrabold ${t === "nueva" && n > 0 ? "bg-orange text-carbon" : on ? "text-white" : "text-graphite"}`}>{n}</span>
+            </button>
+          );
+        })}
       </div>
 
       {list.length === 0 ? (
@@ -52,30 +55,31 @@ export default function QuotesScreen() {
 function QuoteCard({ q }: { q: Quote }) {
   const svc = serviceById(q.serviceId);
   return (
-    <li className="rounded-md border border-gold/30 bg-navy-900 p-4 sm:p-5">
-      <Link href={`/admin/cotizaciones/${q.id}`} className="block">
+    <li className={`overflow-hidden rounded-xl border border-mist bg-white ${q.status === "nueva" ? "border-l-[6px] border-l-orange" : ""}`}>
+      <Link href={`/admin/cotizaciones/${q.id}`} className="press block p-4 hover:bg-warm sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xl font-bold">{cleanName(q.customer.name)}</p>
-            <p className="text-base text-silver">{svc?.title}{q.vehicle?.brand ? ` · ${q.vehicle.brand} ${q.vehicle.model ?? ""}` : ""}{q.vehicle?.plate ? ` · ${formatPlate(q.vehicle.plate)}` : ""}</p>
+            <p className="text-xl font-extrabold leading-tight">{cleanName(q.customer.name)}</p>
+            <p className="mt-0.5 text-base font-semibold text-graphite">{svc?.title}{q.vehicle?.brand ? ` · ${q.vehicle.brand} ${q.vehicle.model ?? ""}` : ""}</p>
+            {q.vehicle?.plate && <div className="mt-1.5"><PlateChip plate={q.vehicle.plate} /></div>}
           </div>
-          <span className="shrink-0 rounded-full border border-gold/50 px-3 py-1 text-sm font-bold text-gold-light">{quoteLabel[q.status]}</span>
+          <QuoteChip status={q.status} />
         </div>
         {q.photos.length > 0 ? (
           <ul className="mt-3 grid grid-cols-4 gap-2" aria-label={`${q.photos.length} fotos`}>
             {q.photos.map((src, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <li key={i}><img src={src} alt="" width={160} height={160} className="aspect-square w-full rounded object-cover" /></li>
+              <li key={i}><img src={src} alt="" width={160} height={160} className="aspect-square w-full rounded-lg object-cover" /></li>
             ))}
           </ul>
         ) : null}
         <p className="mt-3 line-clamp-3 text-lg">{q.description}</p>
-        <p className="mt-2 flex items-center gap-1.5 text-base text-silver">
+        <p className="mt-2 flex items-center gap-1.5 text-base text-graphite">
           <Camera size={18} aria-hidden="true" /> {q.photos.length ? `${q.photos.length} ${q.photos.length === 1 ? "foto" : "fotos"}` : "Sin fotos"} · {new Date(q.createdAt).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}
         </p>
-        <p className="mt-2 inline-flex min-h-12 items-center text-base font-bold text-gold-light underline underline-offset-4">Ver cotización completa</p>
+        <p className="mt-2 inline-flex min-h-12 items-center text-base font-bold underline decoration-orange decoration-2 underline-offset-4">Ver cotización completa</p>
       </Link>
-      <div className="mt-3"><QuoteActions q={q} /></div>
+      <div className="border-t border-mist p-4 sm:px-5"><QuoteActions q={q} /></div>
     </li>
   );
 }
