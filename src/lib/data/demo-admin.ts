@@ -9,6 +9,8 @@ import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, 
 // ADMIN EN MODO DEMO. Todo vive en este navegador; nada de esto es real.
 // ============================================================================
 
+export const DEMO_TEAM = [{ id: "Diego", name: "Diego" }, { id: "Cristóbal", name: "Cristóbal" }] as const;
+
 export const demoAdminApi: HoAdminApi = {
   async setAppointmentStatus(id, status: AppointmentStatus) {
     updateStore((s) => ({ ...s, appointments: s.appointments.map((a) => (a.id === id ? { ...a, status } : a)) }));
@@ -44,6 +46,10 @@ export const demoAdminApi: HoAdminApi = {
 
   async unblock(id) {
     updateStore((s) => ({ ...s, blocks: s.blocks.filter((b) => b.id !== id) }));
+  },
+
+  async assignAppointment(id, memberId) {
+    updateStore((s) => ({ ...s, appointments: s.appointments.map((a) => (a.id === id ? { ...a, assignedTo: memberId ?? undefined } : a)) }));
   },
 
   async setQuoteStatus(id, status: QuoteStatus) {

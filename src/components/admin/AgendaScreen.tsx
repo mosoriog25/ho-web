@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CaretLeft, CaretRight, Lock, LockOpen } from "@phosphor-icons/react";
 import { useAdmin } from "./AdminProvider";
-import { EmptyState, LoadingState, PageHeader, PlateChip, StatusChip, btnOutline, cleanName } from "./ui";
+import { AssigneeTag, EmptyState, LoadingState, PageHeader, PlateChip, StatusChip, btnOutline, cleanName } from "./ui";
 import { bookingRules } from "@/config/booking";
 import { serviceById } from "@/config/services";
 import { computeDaySchedule } from "@/lib/availability";
@@ -18,6 +18,7 @@ export default function AgendaScreen() {
   const { toast } = useAdmin();
   const today = useMemo(() => nowInZone(bookingRules.timezone).date, []);
   const [date, setDate] = useState(today);
+  const busy = useRef(false); // un doble toque no repite el bloqueo
 
   if (!data.ready) return <LoadingState />;
 
@@ -28,18 +29,26 @@ export default function AgendaScreen() {
   const dayName = date === today ? "Hoy" : date === tomorrow ? "Mañana" : undefined;
 
   const block = async (time: string | null) => {
+    if (busy.current) return;
+    busy.current = true;
     try {
       await adminApi.blockSlot(date, time);
     } catch {
       return toast("No se pudo bloquear. Revisa tu conexión e intenta de nuevo.");
+    } finally {
+      busy.current = false;
     }
     toast(time ? `${time} bloqueada` : "Día bloqueado");
   };
   const unblock = async (id: string, label: string) => {
+    if (busy.current) return;
+    busy.current = true;
     try {
       await adminApi.unblock(id);
     } catch {
       return toast("No se pudo desbloquear. Revisa tu conexión e intenta de nuevo.");
+    } finally {
+      busy.current = false;
     }
     toast(`${label} desbloqueada`);
   };
@@ -102,7 +111,7 @@ export default function AgendaScreen() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-lg font-extrabold leading-snug">{r.appointment.vehicle.brand} {r.appointment.vehicle.model}</span>
                       <span className="block text-base text-graphite">{cleanName(r.appointment.customer.name)} · {serviceById(r.appointment.serviceId)?.title}</span>
-                      <span className="mt-1.5 flex flex-wrap items-center gap-2"><StatusChip status={r.appointment.status} /><PlateChip plate={r.appointment.vehicle.plate} /></span>
+                      <span className="mt-1.5 flex flex-wrap items-center gap-2"><StatusChip status={r.appointment.status} /><PlateChip plate={r.appointment.vehicle.plate} /><AssigneeTag a={r.appointment} /></span>
                     </span>
                   </Link>
                 )}

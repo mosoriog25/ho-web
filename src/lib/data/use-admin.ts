@@ -3,10 +3,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { bookingRules, hoMode } from "@/config/booking";
 import { buildCustomers } from "../customers";
-import { demoAdminApi } from "./demo-admin";
+import { DEMO_TEAM, demoAdminApi } from "./demo-admin";
 import { emptyStore, readStore, snapshotRaw, subscribeStore } from "./demo-store";
 import { getAdminState, liveAdminApi, refreshAdminData, SERVER_STATE, subscribeAdmin, type AdminRules } from "./live-admin";
-import type { HoAdminApi } from "./types";
+import type { HoAdminApi, TeamMember } from "./types";
 
 /**
  * Datos del Admin. Las pantallas solo dependen de lo que devuelve este hook.
@@ -21,17 +21,19 @@ function useDemoAdminData() {
   return useMemo(() => {
     const ready = raw !== null;
     const store = ready ? readStore() : emptyStore();
-    return { ready, error: false, testRules: false, rules: demoRules, refresh: async () => {}, ...store, customers: buildCustomers(store.appointments, store.quotes) };
+    return { ready, error: false, expired: false, testRules: false, team: DEMO_TEAM as unknown as TeamMember[], rules: demoRules, refresh: async () => {}, ...store, customers: buildCustomers(store.appointments, store.quotes) };
   }, [raw]);
 }
 
 function useLiveAdminData() {
   const s = useSyncExternalStore(subscribeAdmin, getAdminState, () => SERVER_STATE);
   return useMemo(() => {
-    const store = s.data ?? { ...emptyStore(), rules: demoRules, testRules: false };
+    const store = s.data ?? { ...emptyStore(), rules: demoRules, testRules: false, team: [] as TeamMember[] };
     return {
       ready: s.ready,
       error: s.error,
+      expired: s.expired,
+      team: store.team,
       testRules: store.testRules,
       rules: store.rules,
       refresh: refreshAdminData,

@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarCheck, CheckCircle, Clock, Wrench, XCircle } from "@
 import { X } from "@phosphor-icons/react";
 import { serviceById } from "@/config/services";
 import type { Appointment, AppointmentStatus, QuoteStatus } from "@/lib/data/types";
+import { useAdminData } from "@/lib/data/use-admin";
 import { formatPlate } from "@/lib/validation";
 
 // =============================================================================
@@ -27,7 +28,7 @@ export const quoteLabel: Record<QuoteStatus, string> = { nueva: "Nueva", en_revi
 
 // Cada estado se distingue por TEXTO + ICONO + forma/peso, no solo por color.
 const chipStyle: Record<AppointmentStatus, string> = {
-  pendiente: "bg-orange text-carbon", // llama la atención: hay algo que hacer
+  pendiente: "border-2 border-orange bg-white text-carbon", // hay algo que hacer: borde naranja + barra lateral en la tarjeta
   confirmada: "border-2 border-carbon bg-white text-carbon",
   en_servicio: "bg-carbon text-white",
   completada: "border border-mist bg-mist/60 text-graphite",
@@ -130,6 +131,14 @@ export function Info({ k, v, big, extra }: { k: string; v: string; big?: boolean
   );
 }
 
+/** "Resp. Diego": quién está a cargo. No muestra nada si el trabajo no tiene responsable. */
+export function AssigneeTag({ a }: { a: Appointment }) {
+  const { team } = useAdminData();
+  const name = a.assignedTo ? team.find((m) => m.id === a.assignedTo)?.name : undefined;
+  if (!name) return null;
+  return <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-bold text-graphite"><span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-carbon text-[0.6875rem] font-extrabold text-white">{name.charAt(0).toUpperCase()}</span>Resp. {name}</span>;
+}
+
 // ------------------------------------------------------------- tarjeta de trabajo (Hoy, Agenda, Cliente)
 /** HORA · AUTO · CLIENTE · SERVICIO · ESTADO, y debajo la acción (`actions`). Toda la parte superior abre la solicitud. */
 export function JobCard({ a, highlight, showDate, actions }: { a: Appointment; highlight?: boolean; showDate?: string; actions?: React.ReactNode }) {
@@ -147,6 +156,7 @@ export function JobCard({ a, highlight, showDate, actions }: { a: Appointment; h
           <p className="mt-0.5 text-base font-semibold text-graphite">{cleanName(a.customer.name)}</p>
           <p className="text-base text-graphite">{svc?.title}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2"><StatusChip status={a.status} /><PlateChip plate={a.vehicle.plate} /></div>
+          {a.assignedTo && <div className="mt-2"><AssigneeTag a={a} /></div>}
         </div>
       </Link>
       {actions && <div className="border-t border-mist px-4 py-3">{actions}</div>}
@@ -194,7 +204,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 }
 
 /** Diálogo de confirmación para acciones que no se deshacen solas (rechazar, cancelar). */
-export function ConfirmDialog({ open, onClose, onConfirm, title, text, confirmLabel, cancelLabel = "No, volver" }: { open: boolean; onClose: () => void; onConfirm: () => void; title: string; text: string; confirmLabel: string; cancelLabel?: string }) {
+export function ConfirmDialog({ open, onClose, onConfirm, title, text, confirmLabel, cancelLabel = "No, volver" }: { open: boolean; onClose: () => void; onConfirm: () => void | Promise<void>; title: string; text: string; confirmLabel: string; cancelLabel?: string }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       <p className="text-lg text-graphite">{text}</p>

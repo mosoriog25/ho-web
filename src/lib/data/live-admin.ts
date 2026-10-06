@@ -6,7 +6,7 @@ import { addDays, nowInZone } from "../chile-time";
 import { formatPhoneDisplay } from "../phone";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import type { Store } from "./demo-store";
-import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus, type TimeBlock } from "./types";
+import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus, type TeamMember, type TimeBlock } from "./types";
 
 // ============================================================================
 // ADMIN LIVE. Todo se hace en el NAVEGADOR con la sesión del personal (clave anon + JWT del usuario): quien manda es RLS
@@ -15,7 +15,7 @@ import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, 
 // ============================================================================
 
 export type AdminRules = Pick<BookingRules, "slotMinutes" | "capacityPerSlot" | "minAdvanceHours" | "horizonDays" | "weekly">;
-export type AdminSnapshot = Store & { rules: AdminRules; testRules: boolean };
+export type AdminSnapshot = Store & { rules: AdminRules; testRules: boolean; team: TeamMember[] };
 
 const hm = (t: string) => t.slice(0, 5); // "09:00:00" -> "09:00"
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -24,14 +24,16 @@ const BASE_RULES: AdminRules = { slotMinutes: bookingRules.slotMinutes, capacity
 type CustomerRow = { name: string; phone: string; email: string | null };
 type VehicleRow = { plate: string; brand: string; model: string; year: number | null };
 
-const APPT_SELECT =
+const APPT_SELECT_BASE =
   "id, code, status, service_id, slot_date, slot_time, comment, work_done, km, created_at, customer:customers(name, phone, email), vehicle:vehicles(plate, brand, model, year)";
+// assigned_to existe desde la migración 0006; si aún no se ejecutó, el Admin sigue funcionando sin responsable.
+const APPT_SELECT = `${APPT_SELECT_BASE}, assigned_to`;
 const QUOTE_SELECT =
   "id, code, status, service_id, description, vehicle_brand, vehicle_model, vehicle_plate, created_at, customer:customers(name, phone, email), photos:quote_photos(storage_path, created_at)";
 
 type ApptRow = {
   id: string; code: string; status: AppointmentStatus; service_id: string; slot_date: string; slot_time: string;
-  comment: string | null; work_done: string | null; km: number | null; created_at: string;
+  comment: string | null; work_done: string | null; km: number | null; created_at: string; assigned_to?: string | null;
   customer: CustomerRow | CustomerRow[] | null; vehicle: VehicleRow | VehicleRow[] | null;
 };
 type QuoteRow = {
@@ -56,6 +58,7 @@ export function mapAppointment(r: ApptRow): Appointment {
     createdAt: r.created_at,
     workDone: r.work_done ?? undefined,
     km: r.km ?? undefined,
+    assignedTo: r.assigned_to ?? undefined,
   };
 }
 
@@ -110,14 +113,21 @@ export function mapQuote(r: QuoteRow, urls: Map<string, string> = new Map()): Qu
 /** Lee todo lo que necesita el Admin. Recibe el cliente para poder probarse con cualquier sesión. */
 export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnapshot> {
   const today = nowInZone(bookingRules.timezone).date;
-  const [appts, blocks, quotes, rulesQ, settingsQ] = await Promise.all([
-    db.from("appointments").select(APPT_SELECT).order("slot_date", { ascending: false }).order("slot_time", { ascending: false }).limit(1000),
+  const apptQuery = (cols: string) => db.from("appointments").select(cols).order("slot_date", { ascending: false }).order("slot_time", { ascending: false }).limit(1000);
+  const [apptsFirst, blocks, quotes, rulesQ, settingsQ, teamQ] = await Promise.all([
+    apptQuery(APPT_SELECT),
     db.from("time_blocks").select("id, slot_date, slot_time, reason").gte("slot_date", addDays(today, -30)),
     db.from("quotes").select(QUOTE_SELECT).order("created_at", { ascending: false }).limit(500),
     db.from("availability_rules").select("weekday, open_time, close_time, slot_minutes, capacity"),
     db.from("settings").select("key, value").in("key", ["min_advance_hours", "horizon_days", "availability_status"]),
+    db.from("staff").select("user_id, display_name").order("display_name"),
   ]);
+  // 42703 = columna inexistente (migración 0006 pendiente): se relee sin responsable.
+  const appts = apptsFirst.error?.code === "42703" ? await apptQuery(APPT_SELECT_BASE) : apptsFirst;
   for (const q of [appts, blocks, quotes, rulesQ, settingsQ]) if (q.error) throw q.error;
+  // Sin la migración 0006 el personal solo ve su propia fila: con menos de 2 personas no se ofrece asignar.
+  const staffRows = teamQ.error ? [] : (teamQ.data ?? []);
+  const team: TeamMember[] = staffRows.length >= 2 ? staffRows.map((m) => ({ id: m.user_id as string, name: m.display_name as string })) : [];
 
   const settings = Object.fromEntries((settingsQ.data ?? []).map((s) => [s.key as string, s.value as unknown]));
   const rows = rulesQ.data ?? [];
@@ -139,13 +149,14 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
     blocks: (blocks.data ?? []).map((b): TimeBlock => ({ id: b.id, date: b.slot_date, time: b.slot_time ? hm(b.slot_time) : null, reason: b.reason ?? undefined })),
     quotes: quoteRows.map((q) => mapQuote(q, urls)),
     rules,
+    team,
     testRules: rows.length > 0 && status?.confirmed_by_business !== true,
   };
 }
 
 // ---------------------------------------------------------------- almacén compartido (una sola lectura para todas las pantallas)
-export type LiveState = { ready: boolean; error: boolean; data: AdminSnapshot | null };
-let state: LiveState = { ready: false, error: false, data: null };
+export type LiveState = { ready: boolean; error: boolean; /** La sesión venció: hay que entrar de nuevo. */ expired: boolean; data: AdminSnapshot | null };
+let state: LiveState = { ready: false, error: false, expired: false, data: null };
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
 let inflight: Promise<void> | null = null;
@@ -156,11 +167,17 @@ const emit = (next: LiveState) => {
   listeners.forEach((l) => l());
 };
 
+/** JWT vencido o sin sesión (PostgREST 401 / PGRST301 / JWT expired). */
+export function isAuthExpired(e: unknown): boolean {
+  const x = e as { code?: string; status?: number; message?: string } | null;
+  return !!x && (x.status === 401 || x.code === "PGRST301" || x.code === "PGRST303" || /jwt|not authenticated/i.test(x.message ?? ""));
+}
+
 export function refreshAdminData(): Promise<void> {
   if (inflight) return inflight;
   inflight = fetchAdminSnapshot(createSupabaseBrowserClient())
-    .then((data) => emit({ ready: true, error: false, data }))
-    .catch(() => emit({ ...state, ready: true, error: true })) // se conserva lo último que se vio
+    .then((data) => emit({ ready: true, error: false, expired: false, data }))
+    .catch((e) => emit({ ...state, ready: true, error: true, expired: isAuthExpired(e) })) // se conserva lo último que se vio
     .finally(() => {
       inflight = null;
     });
@@ -189,7 +206,7 @@ export function subscribeAdmin(cb: () => void): () => void {
   };
 }
 export const getAdminState = () => state;
-export const SERVER_STATE: LiveState = { ready: false, error: false, data: null };
+export const SERVER_STATE: LiveState = { ready: false, error: false, expired: false, data: null };
 
 // ---------------------------------------------------------------- acciones
 const SAVE_ERROR = "No se pudo guardar. Revisa tu conexión e intenta de nuevo.";
@@ -220,7 +237,10 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
     } catch {
       throw new HoApiError("unavailable", SAVE_ERROR); // sin conexión
     }
-    if (res.error) throw toApiError(res.error);
+    if (res.error) {
+      if (isAuthExpired(res.error)) void refreshAdminData(); // muestra el aviso de sesión vencida
+      throw toApiError(res.error);
+    }
     if (expectRows && Array.isArray(res.data) && res.data.length === 0) throw new HoApiError("unavailable", SAVE_ERROR);
     await after();
   }
@@ -264,6 +284,10 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
 
     async unblock(id) {
       await write(db().from("time_blocks").delete().eq("id", id).select("id"), false); // si ya no existe, queda igual de desbloqueada
+    },
+
+    async assignAppointment(id, memberId) {
+      await write(db().from("appointments").update({ assigned_to: memberId }).eq("id", id).select("id"));
     },
 
     async setQuoteStatus(id, status) {

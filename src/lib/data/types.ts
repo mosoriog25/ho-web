@@ -31,10 +31,15 @@ export type Appointment = AppointmentRequest & {
   code: string; // referencia corta para el cliente, ej. HO-7K2M
   status: AppointmentStatus;
   createdAt: string; // ISO
+  /** Responsable (id de un TeamMember). undefined = sin responsable. */
+  assignedTo?: string;
   workDone?: string; // al terminar el trabajo (historial del vehículo)
   km?: number; // kilometraje informado al terminar
   isDemo?: boolean;
 };
+
+/** Persona del equipo que puede quedar a cargo de un trabajo (live: fila de public.staff; demo: Diego y Cristóbal). */
+export type TeamMember = { id: string; name: string };
 
 export type QuoteStatus = "nueva" | "en_revision" | "respondida";
 
@@ -117,4 +122,6 @@ export interface HoAdminApi {
   blockSlot(date: string, time: string | null): Promise<void>;
   unblock(id: string): Promise<void>;
   setQuoteStatus(id: string, status: QuoteStatus): Promise<void>;
+  /** Asigna (o quita con null) al responsable de un trabajo. */
+  assignAppointment(id: string, memberId: string | null): Promise<void>;
 }

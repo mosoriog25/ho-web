@@ -4,9 +4,9 @@ export const dynamic = "force-static";
 export function GET() {
   const manifest = {
     id: "/admin",
-    name: "H&O Admin",
+    name: "H&O Motors Admin",
     short_name: "H&O Admin",
-    description: "Agenda, solicitudes, cotizaciones y clientes de H&O Servicio Automotriz.",
+    description: "Agenda, solicitudes, cotizaciones y clientes de H&O Motors, servicio automotriz.",
     lang: "es-CL",
     dir: "ltr",
     start_url: "/admin?source=pwa",
@@ -15,6 +15,7 @@ export function GET() {
     orientation: "portrait",
     theme_color: "#111315",
     background_color: "#111315",
+    prefer_related_applications: false,
     categories: ["business", "productivity"],
     icons: [
       { src: "/pwa/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

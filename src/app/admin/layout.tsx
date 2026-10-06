@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import AdminGate from "@/components/admin/AdminGate";
 import AdminProvider from "@/components/admin/AdminProvider";
+import PwaBoot from "@/components/admin/PwaBoot";
 import AdminShell from "@/components/admin/AdminShell";
 import { adminEnabled, hoMode } from "@/config/booking";
 import { getAdminAccess } from "@/lib/auth/staff";
@@ -30,6 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (hoMode !== "live") {
     return (
       <AdminProvider>
+        <PwaBoot />
         <AdminShell>{children}</AdminShell>
       </AdminProvider>
     );
@@ -41,12 +43,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (access.status !== "staff") {
     return (
       <Suspense>
+        <PwaBoot />
         <AdminGate access={access.status === "error" ? access.reason : access.status} email={access.status === "denied" ? access.email : undefined} />
       </Suspense>
     );
   }
   return (
     <AdminProvider staff={{ name: access.displayName, email: access.email }}>
+      <PwaBoot />
       <AdminShell>{children}</AdminShell>
     </AdminProvider>
   );

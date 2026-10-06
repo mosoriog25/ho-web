@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { CalendarBlank, ClipboardText, House, Users } from "@phosphor-icons/react";
 import { useAdmin as useAdminCtx } from "./AdminProvider";
 import { Sheet, btnDanger, btnOutline, btnPrimary } from "./ui";
@@ -20,6 +20,15 @@ const nav = [
   { href: "/admin/clientes", label: "Clientes", icon: Users },
 ] as const;
 
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+};
+
 /** Quién está usando la app: círculo con la inicial + nombre. Se toca para abrir Opciones. */
 function UserChip({ name, onClick, label }: { name: string; onClick: () => void; label: string }) {
   return (
@@ -36,6 +45,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const live = hoMode === "live";
   const data = useAdminData();
   const [menu, setMenu] = useState(false);
+  const router = useRouter();
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
   if (!adminEnabled) {
     return (
@@ -88,9 +99,18 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <UserChip name={user} onClick={() => setMenu(true)} label={`Sesión de ${user}. Abrir opciones`} />
         </header>
 
+        {!online && (
+          <p role="alert" className="bg-white px-4 py-2 text-center text-sm font-extrabold text-[#b42318]">Sin conexión. H&amp;O Admin necesita internet para mostrar y guardar los datos.</p>
+        )}
         {live ? (
           <>
-            {data.error && (
+            {data.expired && (
+              <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 border-b-2 border-carbon bg-white px-4 py-2 text-center text-sm font-bold">
+                Tu sesión venció.
+                <button type="button" onClick={() => router.refresh()} className="press min-h-10 px-2 font-extrabold underline decoration-orange decoration-2 underline-offset-4">Entrar de nuevo</button>
+              </div>
+            )}
+            {data.error && !data.expired && (
               <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 border-b-2 border-[#b42318] bg-white px-4 py-2 text-center text-sm font-bold text-[#b42318]">
                 No pudimos actualizar los datos.
                 <button type="button" onClick={() => void data.refresh()} className="press min-h-10 px-2 font-extrabold underline underline-offset-4">Reintentar</button>
