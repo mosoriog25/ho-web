@@ -30,3 +30,12 @@ Target team: proyectos-martin-osorio. Project: ho-web.
 5. Verify HTTPS, canonical URLs, robots.txt and sitemap.xml after DNS change.
 6. Stop the old Netlify cleanup schedule after cutover to avoid duplicate work. Keep its deployment for rollback.
 7. Do not cancel Netlify before the migration is verified.
+
+## Vercel project created (2026-10-09)
+
+- Team: proyectos-martin-osorio; project ID: prj_bVk313IKsW3X44djih60ugVQUAxN.
+- Temporary production domain: ho-web-navy.vercel.app.
+- Production branch: codex/vercel-migration.
+- Six production variables configured in the dashboard. Private values are not stored in this repository.
+- Local validation: TypeScript, targeted ESLint, migration authentication tests and Next.js webpack production build passed. Turbopack could not bind its internal port in the local sandbox.
+- Custom domain cutover pending validation of the Vercel deployment.
