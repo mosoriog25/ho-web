@@ -12,6 +12,7 @@ import { useAdminData } from "@/lib/data/use-admin";
 import BrandLogo from "../home/BrandLogo";
 import ContactChooser from "../ContactChooser";
 import LogoutButton from "./LogoutButton";
+import PushSettings, { PushBanner, PushSync } from "./PushSettings";
 
 const nav = [
   { href: "/admin", label: "Hoy", icon: House },
@@ -104,6 +105,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         )}
         {live ? (
           <>
+            <PushSync />
+            <PushBanner onHelp={() => setMenu(true)} />
             {data.expired && (
               <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 border-b-2 border-carbon bg-white px-4 py-2 text-center text-sm font-bold">
                 Tu sesión venció.
@@ -152,7 +155,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <p className="text-base text-graphite">Sesión de</p>
             <p className="text-xl font-extrabold">{user}</p>
             <p className="break-all text-base text-graphite">{staff?.email}</p>
-            <div className="mt-4"><LogoutButton className={btnOutline} /></div>
+            <PushSettings />
+            <div className="mt-6"><LogoutButton className={btnOutline} /></div>
           </>
         ) : (
           <>

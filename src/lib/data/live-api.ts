@@ -38,7 +38,7 @@ function loadAvailability(): Promise<AvailabilityResponse> {
 // ---- fotos de cotización
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // el bucket también lo impone
 
-function dataUrlToBlob(dataUrl: string): Blob {
+export function dataUrlToBlob(dataUrl: string): Blob {
   const m = /^data:image\/jpeg;base64,(.+)$/.exec(dataUrl);
   if (!m) throw new HoApiError("invalid", "Una de las fotos no es válida.");
   const bin = atob(m[1]);
@@ -49,7 +49,7 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /** Sube un JPEG con su URL firmada (mismo formato que usa supabase-js). Falla si el almacenamiento lo rechaza. */
-async function putPhoto(signedUrl: string, blob: Blob): Promise<void> {
+export async function putPhoto(signedUrl: string, blob: Blob): Promise<void> {
   const form = new FormData();
   form.append("cacheControl", "3600");
   form.append("", blob);

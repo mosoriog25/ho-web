@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera } from "@phosphor-icons/react";
+import { Camera, Plus } from "@phosphor-icons/react";
 import QuoteActions from "./QuoteActions";
-import { EmptyState, LoadingState, PageHeader, PlateChip, QuoteChip, cleanName } from "./ui";
-import { serviceById } from "@/config/services";
+import { EmptyState, LoadingState, PageHeader, PlateChip, QuoteChip, btnPrimary, cleanName } from "./ui";
+import { serviceTitle, sourceLabel } from "@/lib/manual-quote";
 import { useAdminData } from "@/lib/data/use-admin";
 import type { Quote, QuoteStatus } from "@/lib/data/types";
 
@@ -28,6 +28,7 @@ export default function QuotesScreen() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Cotizaciones" />
+      <Link href="/admin/cotizaciones/nueva" className={`${btnPrimary} !min-h-14 !text-base`}><Plus size={22} weight="bold" aria-hidden="true" /> Agregar cotización</Link>
       <div role="tablist" aria-label="Estado de las cotizaciones" className="grid grid-cols-3 gap-2">
         {tabs.map((t) => {
           const n = by(t).length;
@@ -42,7 +43,7 @@ export default function QuotesScreen() {
       </div>
 
       {list.length === 0 ? (
-        <EmptyState title={emptyText[tab]} text={tab === "nueva" ? "Cuando un cliente pida una cotización, aparecerá aquí." : undefined} />
+        <EmptyState title={emptyText[tab]} text={tab === "nueva" ? "Cuando un cliente pida una cotización, aparecerá aquí. Si te escribió por WhatsApp o te llamó, usa «Agregar cotización»." : undefined} />
       ) : (
         <ul className="flex flex-col gap-4" role="tabpanel">
           {list.map((q) => <QuoteCard key={q.id} q={q} />)}
@@ -53,15 +54,17 @@ export default function QuotesScreen() {
 }
 
 function QuoteCard({ q }: { q: Quote }) {
-  const svc = serviceById(q.serviceId);
   return (
     <li className={`overflow-hidden rounded-xl border border-mist bg-white ${q.status === "nueva" ? "border-l-[6px] border-l-orange" : ""}`}>
       <Link href={`/admin/cotizaciones/${q.id}`} className="press block p-4 hover:bg-warm sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xl font-extrabold leading-tight">{cleanName(q.customer.name)}</p>
-            <p className="mt-0.5 text-base font-semibold text-graphite">{svc?.title}{q.vehicle?.brand ? ` · ${q.vehicle.brand} ${q.vehicle.model ?? ""}` : ""}</p>
-            {q.vehicle?.plate && <div className="mt-1.5"><PlateChip plate={q.vehicle.plate} /></div>}
+            <p className="mt-0.5 text-base font-semibold text-graphite">{serviceTitle(q.serviceId)}{q.vehicle?.brand ? ` · ${q.vehicle.brand} ${q.vehicle.model ?? ""}` : ""}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              {q.vehicle?.plate && <PlateChip plate={q.vehicle.plate} />}
+              {q.source !== "web" && <span className="inline-flex rounded-full border border-steel px-2.5 py-0.5 text-[0.75rem] font-bold uppercase tracking-[0.06em] text-graphite">Manual · {sourceLabel(q.source)}</span>}
+            </div>
           </div>
           <QuoteChip status={q.status} />
         </div>
@@ -73,7 +76,7 @@ function QuoteCard({ q }: { q: Quote }) {
             ))}
           </ul>
         ) : null}
-        <p className="mt-3 line-clamp-3 text-lg">{q.description}</p>
+        {q.description && <p className="mt-3 line-clamp-3 text-lg">{q.description}</p>}
         <p className="mt-2 flex items-center gap-1.5 text-base text-graphite">
           <Camera size={18} aria-hidden="true" /> {q.photos.length ? `${q.photos.length} ${q.photos.length === 1 ? "foto" : "fotos"}` : "Sin fotos"} · {new Date(q.createdAt).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}
         </p>

@@ -31,12 +31,12 @@ export function sameOrigin(request: Request): boolean {
 export const MAX_BODY_BYTES = 8 * 1024;
 
 /** Lee JSON con tope de tamaño (se corta aunque Content-Length mienta o falte). */
-export async function readJson(request: Request): Promise<{ ok: true; data: unknown } | { ok: false; res: NextResponse }> {
+export async function readJson(request: Request, maxBytes: number = MAX_BODY_BYTES): Promise<{ ok: true; data: unknown } | { ok: false; res: NextResponse }> {
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
     return { ok: false, res: fail(415, "invalid", "Formato no soportado.") };
   }
   const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY_BYTES) return { ok: false, res: fail(413, "invalid", "La solicitud es demasiado grande.") };
+  if (declared > maxBytes) return { ok: false, res: fail(413, "invalid", "La solicitud es demasiado grande.") };
 
   const reader = request.body?.getReader();
   if (!reader) return { ok: false, res: fail(400, "invalid", "Falta el contenido de la solicitud.") };
@@ -46,7 +46,7 @@ export async function readJson(request: Request): Promise<{ ok: true; data: unkn
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel().catch(() => {});
       return { ok: false, res: fail(413, "invalid", "La solicitud es demasiado grande.") };
     }

@@ -77,6 +77,7 @@ export const demoApi: HoPublicApi = {
       photos: input.photos, // DEMO: data URLs que viven solo en este navegador
       createdAt: new Date().toISOString(),
       isDemo: true,
+      source: "web",
     };
     // Con fotos, el almacenamiento local puede llenarse. No se pierde nada en silencio.
     if (!tryWriteStore({ ...s, quotes: [...s.quotes, quote] })) {
