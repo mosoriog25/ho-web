@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { supabasePublicEnv } from "./env";
+import { authCookieOptions, supabasePublicEnv } from "./env";
 
 /** Cliente de servidor con la sesión del usuario (cookies). Respeta RLS. No usa la service role. */
 export async function createSupabaseServerClient() {
@@ -8,6 +8,7 @@ export async function createSupabaseServerClient() {
   if (!env) return null;
   const store = await cookies();
   return createServerClient(env.url, env.anonKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll: () => store.getAll(),
       setAll(list) {

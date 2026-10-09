@@ -5,3 +5,6 @@ export function supabasePublicEnv(): { url: string; anonKey: string } | null {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   return url && anonKey ? { url, anonKey } : null;
 }
+
+/** Opciones de las cookies de sesión (las mismas en navegador, servidor y proxy). Secure en producción; el cliente del Admin debe leerlas, por eso no son httpOnly. */
+export const authCookieOptions = { path: "/", sameSite: "lax" as const, secure: process.env.NODE_ENV === "production" };

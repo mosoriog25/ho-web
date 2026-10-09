@@ -7,6 +7,7 @@ const suites: Record<string, Suite> = {
   headers: { file: "./suites/headers.mts", desc: "cabeceras de seguridad, CSP y caché (solo HTTP)", needs: [], safe: true },
   readonly: { file: "./suites/readonly.mts", desc: "regresión G2/G3 de solo lectura", needs: [], safe: true },
   "sql-local": { file: "./suites/sql-local.mts", desc: "migraciones y SQL de limpieza en un Postgres LOCAL (PGlite), sin tocar Supabase", needs: [], safe: true },
+  pin: { file: "./suites/pin.mts", desc: "acceso con PIN: hash, migración 0007 y límites de intentos en un Postgres LOCAL (PGlite), sin tocar Supabase", needs: [], safe: true },
   ratelimit: { file: "./suites/ratelimit.mts", desc: "límites por IP, Retry-After, concurrencia y privacidad (escribe solo contadores)", needs: ["--allow-writes"], safe: false },
   flows: { file: "./suites/flows.mts", desc: "1 reserva y 1 cotización TEST de punta a punta (se eliminan al terminar)", needs: ["--allow-writes"], safe: false },
   storage: { file: "./suites/storage.mts", desc: "G4: URLs firmadas, archivos falsos, subida incompleta, privacidad del bucket", needs: ["--allow-writes"], safe: false },

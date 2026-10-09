@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabasePublicEnv } from "./env";
+import { authCookieOptions, supabasePublicEnv } from "./env";
 
 /**
  * Refresca la sesión de Supabase en cada visita a /admin y /auth (los Server Components no pueden
@@ -17,6 +17,7 @@ export async function refreshSession(request: NextRequest) {
   if (!env) return hardenHeaders(response);
 
   const supabase = createServerClient(env.url, env.anonKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(list) {

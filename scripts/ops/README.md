@@ -20,3 +20,6 @@ Usa la **misma** hora de corte en los dos pasos: lo creado desde el lanzamiento 
 ## Qué NO hace la limpieza diaria (`/api/cron/cleanup`)
 Solo elimina archivos huérfanos de más de 24 h y contadores de límite de frecuencia vencidos. No borra cotizaciones reales, sus fotos
 ni clientes: no hay política de retención aprobada (pendiente de la Privacy Policy).
+
+## PIN de acceso a H&O Admin
+`staff-pin.mts` crea, cambia y revoca el PIN personal de cada persona del staff (solo guarda hashes). Procedimiento completo en `docs/ADMIN_PIN.md`.
