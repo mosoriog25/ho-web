@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Phone, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 import { Reveal } from "./home/motion";
 import { container, eyebrow, h2 } from "./home/ui";
@@ -7,6 +8,11 @@ const link =
   "inline-flex min-h-11 items-center gap-1.5 rounded-[6px] text-[14px] font-semibold text-carbon underline decoration-orange decoration-2 underline-offset-[6px] transition-colors duration-200 ease-ho hover:text-graphite";
 
 /** Nosotros: compacto, humano y con datos reales. */
+const portraits: Record<string, string> = {
+  diego: "/images/ho/nosotros/diego-hofer.webp",
+  cristobal: "/images/ho/nosotros/cristobal-hofer.webp",
+};
+
 export default function About() {
   return (
     <section id="nosotros" aria-labelledby="nosotros-t" className="bg-warm py-16 sm:py-24">
@@ -23,9 +29,21 @@ export default function About() {
             <li key={c.id}>
               <Reveal delay={0.06 * (i + 1)}>
                 <div className="rounded-[16px] border border-mist bg-white p-5">
-                  <p className="text-[1.375rem] font-extrabold leading-tight text-carbon">{c.name}</p>
-                  <p className="mt-0.5 text-[13px] text-graphite/70">Hermano y fundador</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-6 border-t border-mist pt-2">
+                  <div className="flex items-center gap-4">
+                    <Image
+                      src={portraits[c.id]}
+                      alt={`Retrato de ${c.name}`}
+                      width={96}
+                      height={96}
+                      sizes="96px"
+                      className="size-20 shrink-0 rounded-[12px] bg-mist object-cover grayscale sm:size-24"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[1.375rem] font-extrabold leading-tight text-carbon">{c.name}</p>
+                      <p className="mt-0.5 text-[13px] text-graphite/70">Hermano y fundador</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-6 border-t border-mist pt-2">
                     <a href={telHref(c)} className={link}><Phone size={16} weight="bold" aria-hidden="true" /> {c.phoneDisplay}</a>
                     <a href={whatsappUrl(c, WHATSAPP_INTRO)} target="_blank" rel="noopener noreferrer" className={link}><WhatsappLogo size={16} weight="fill" aria-hidden="true" /> WhatsApp</a>
                   </div>
