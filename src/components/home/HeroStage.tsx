@@ -91,20 +91,6 @@ export default function HeroStage() {
           </div>
         </DepthLayer>
 
-        {/* plano de frente: foto de detalle superpuesta */}
-        <DepthLayer depth={12} scroll={-18} className="absolute -bottom-5 -right-2 hidden w-[26%] sm:block lg:-right-6">
-          <m.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE, delay: 0.5 }}
-            className="overflow-hidden rounded-[16px] border-[5px] border-warm bg-mist shadow-[0_24px_36px_-20px_rgb(17_19_21/0.5)]"
-          >
-            <div className="relative aspect-[4/5]">
-              <Image src={photos.suspension.src} alt={photos.suspension.alt} fill sizes="200px" className="object-cover" />
-            </div>
-          </m.div>
-        </DepthLayer>
-
         {/* plano medio: puntos y tarjetas */}
         <DepthLayer depth={9} scroll={8} className="pointer-events-none absolute inset-0">
           {SPOTS.map((s, i) => {
