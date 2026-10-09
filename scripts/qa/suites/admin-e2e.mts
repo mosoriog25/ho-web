@@ -97,7 +97,8 @@ export async function run() {
     check("cotización TEST creada", !qi.error);
     const qs = (await fetchAdminSnapshot(db)).quotes.find((q) => q.code === qcode)!;
     check("el Admin la ve como 'nueva' con su cliente y auto", qs?.status === "nueva" && qs.customer.name === "TEST QA Cotización");
-    for (const st of ["en_revision", "respondida", "nueva"] as const) { await api.setQuoteStatus(qs.id, st); check(`estado de cotización -> ${st} persiste`, (await svc.from("quotes").select("status").eq("id", qid).single()).data?.status === st); }
+    // Requiere las migraciones 0008 y 0009 (admin_quote_step). Cada paso lo hace la sesión de staff; la persona sale de la sesión.
+    for (const [act, st] of [["review", "en_revision"], ["respond", "respondida"], ["confirm", "confirmada"], ["unconfirm", "respondida"], ["reopen", "en_revision"], ["unreview", "nueva"]] as const) { await api.quoteStep(qs.id, act); check(`estado de cotización ${act} -> ${st} persiste`, (await svc.from("quotes").select("status").eq("id", qid).single()).data?.status === st); }
   } finally {
     section("Limpieza: solo lo creado por esta suite");
     for (const id of created.blocks) await svc.from("time_blocks").delete().eq("id", id);

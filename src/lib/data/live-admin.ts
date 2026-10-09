@@ -9,7 +9,7 @@ import type { QuoteSource } from "../manual-quote";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import type { Store } from "./demo-store";
 import { dataUrlToBlob, putPhoto } from "./live-api";
-import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus, type TeamMember, type TimeBlock } from "./types";
+import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus, type QuoteStepResult, type TeamMember, type TimeBlock } from "./types";
 
 // ============================================================================
 // ADMIN LIVE. Todo se hace en el NAVEGADOR con la sesión del personal (clave anon + JWT del usuario): quien manda es RLS
@@ -34,7 +34,9 @@ const APPT_SELECT = `${APPT_SELECT_BASE}, assigned_to`;
 const QUOTE_SELECT_BASE =
   "id, code, status, service_id, description, vehicle_brand, vehicle_model, vehicle_plate, created_at, customer:customers(name, phone, email), photos:quote_photos(storage_path, created_at)";
 // Columnas de la migración 0008 (origen, quién la registró, responsable, nota, monto, año). Sin la migración se relee sin ellas.
-const QUOTE_SELECT = `${QUOTE_SELECT_BASE}, source, created_by, assigned_to, internal_note, estimated_amount, vehicle_year`;
+const QUOTE_SELECT_0008 = `${QUOTE_SELECT_BASE}, source, created_by, assigned_to, internal_note, estimated_amount, vehicle_year`;
+// Migración 0009: quién respondió y quién confirmó.
+const QUOTE_SELECT = `${QUOTE_SELECT_0008}, responded_by_name, responded_at, confirmed_by_name, confirmed_at`;
 
 type ApptRow = {
   id: string; code: string; status: AppointmentStatus; service_id: string; slot_date: string; slot_time: string;
@@ -46,6 +48,7 @@ type QuoteRow = {
   vehicle_plate: string | null; created_at: string; customer: CustomerRow | CustomerRow[] | null;
   photos: { storage_path: string; created_at: string }[] | null;
   source?: QuoteSource; created_by?: string | null; assigned_to?: string | null; internal_note?: string | null; estimated_amount?: number | null; vehicle_year?: number | null;
+  responded_by_name?: string | null; responded_at?: string | null; confirmed_by_name?: string | null; confirmed_at?: string | null;
 };
 
 export function mapAppointment(r: ApptRow): Appointment {
@@ -118,6 +121,10 @@ export function mapQuote(r: QuoteRow, urls: Map<string, string> = new Map()): Qu
     assignedTo: r.assigned_to ?? undefined,
     internalNote: r.internal_note ?? undefined,
     estimatedAmount: r.estimated_amount ?? undefined,
+    respondedBy: r.responded_by_name ?? undefined,
+    respondedAt: r.responded_at ?? undefined,
+    confirmedBy: r.confirmed_by_name ?? undefined,
+    confirmedAt: r.confirmed_at ?? undefined,
   };
 }
 
@@ -136,7 +143,10 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
   ]);
   // 42703 = columna inexistente (migración 0006 pendiente): se relee sin responsable.
   const appts = apptsFirst.error?.code === "42703" ? await apptQuery(APPT_SELECT_BASE) : apptsFirst;
-  const quotes = quotesFirst.error?.code === "42703" ? await quoteQuery(QUOTE_SELECT_BASE) : quotesFirst; // migración 0008 pendiente
+  // 42703 = columna inexistente: migraciones 0009 y/o 0008 pendientes; se relee con menos columnas.
+  let quotes = quotesFirst;
+  if (quotes.error?.code === "42703") quotes = await quoteQuery(QUOTE_SELECT_0008);
+  if (quotes.error?.code === "42703") quotes = await quoteQuery(QUOTE_SELECT_BASE);
   for (const q of [appts, blocks, quotes, rulesQ, settingsQ]) if (q.error) throw q.error;
   // Sin la migración 0006 el personal solo ve su propia fila: con menos de 2 personas no se ofrece asignar.
   const staffRows = teamQ.error ? [] : (teamQ.data ?? []);
@@ -327,8 +337,23 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
       await write(db().from("appointments").update({ assigned_to: memberId }).eq("id", id).select("id"));
     },
 
-    async setQuoteStatus(id, status) {
-      await write(db().from("quotes").update({ status }).eq("id", id).select("id"));
+    // La persona sale de la sesión dentro de la función SQL (RLS + is_staff()); el navegador no puede elegirla ni pisar a otra acción.
+    async quoteStep(id, action, opts) {
+      let res;
+      try {
+        res = await db().rpc("admin_quote_step", { p_quote_id: id, p_action: action, p_to: opts?.to ?? "en_revision" });
+      } catch {
+        throw new HoApiError("unavailable", SAVE_ERROR);
+      }
+      if (res.error) {
+        if (isAuthExpired(res.error)) void refreshAdminData();
+        if (res.error.code === "P0002") throw new HoApiError("invalid", "No encontramos esta cotización.");
+        if (res.error.code === "42501") throw new HoApiError("invalid", "No tienes permiso para cambiar cotizaciones.");
+        throw new HoApiError("unavailable", SAVE_ERROR);
+      }
+      const r = res.data as { outcome: QuoteStepResult["outcome"]; status: QuoteStatus; responded_by_name: string | null; responded_at: string | null; confirmed_by_name: string | null; confirmed_at: string | null };
+      await after(); // siempre se relee: si fue un conflicto, la pantalla muestra lo que hizo la otra persona
+      return { outcome: r.outcome, status: r.status, respondedBy: r.responded_by_name ?? undefined, respondedAt: r.responded_at ?? undefined, confirmedBy: r.confirmed_by_name ?? undefined, confirmedAt: r.confirmed_at ?? undefined };
     },
 
     // Registrar y corregir pasan por el servidor (que exige sesión de personal) y por funciones SQL que corren con la sesión de la persona.

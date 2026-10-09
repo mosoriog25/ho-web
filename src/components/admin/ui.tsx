@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, CalendarCheck, CheckCircle, Clock, Wrench, XCircle } from "@phosphor-icons/react";
 import { X } from "@phosphor-icons/react";
 import { serviceById } from "@/config/services";
-import type { Appointment, AppointmentStatus, QuoteStatus } from "@/lib/data/types";
+import type { Appointment, AppointmentStatus, Quote, QuoteStatus } from "@/lib/data/types";
+import { confirmedLabel, fmtWhen, respondedLabel } from "@/lib/quote-tracking";
 import { useAdminData } from "@/lib/data/use-admin";
 import { formatPlate } from "@/lib/validation";
 
@@ -24,7 +25,7 @@ export const statusLabel: Record<AppointmentStatus, string> = {
   completada: "Terminada",
   cancelada: "Cancelada",
 };
-export const quoteLabel: Record<QuoteStatus, string> = { nueva: "Nueva", en_revision: "En revisión", respondida: "Respondida" };
+export const quoteLabel: Record<QuoteStatus, string> = { nueva: "Nueva", en_revision: "En revisión", respondida: "Respondida", confirmada: "Confirmada" };
 
 // Cada estado se distingue por TEXTO + ICONO + forma/peso, no solo por color.
 const chipStyle: Record<AppointmentStatus, string> = {
@@ -46,8 +47,8 @@ export function StatusChip({ status }: { status: AppointmentStatus }) {
 }
 
 export function QuoteChip({ status }: { status: QuoteStatus }) {
-  const style = status === "nueva" ? "bg-orange text-carbon" : status === "en_revision" ? "border-2 border-carbon bg-white text-carbon" : "border border-mist bg-mist/60 text-graphite";
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[0.8125rem] font-bold uppercase tracking-[0.06em] ${style}`}>{quoteLabel[status]}</span>;
+  const style = status === "nueva" ? "bg-orange text-carbon" : status === "en_revision" ? "border-2 border-carbon bg-white text-carbon" : status === "confirmada" ? "bg-carbon text-white" : "border border-mist bg-mist/60 text-graphite";
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[0.8125rem] font-bold uppercase tracking-[0.06em] ${style}`}>{status === "confirmada" && <CheckCircle size={16} weight="bold" aria-hidden="true" />}{quoteLabel[status]}</span>;
 }
 
 // ------------------------------------------------------------- botones (mínimo 56 px de alto)
@@ -238,6 +239,22 @@ export function ErrorState({ title, text, onRetry }: { title: string; text: stri
       <p className="mt-1 text-base text-graphite">{text}</p>
       {onRetry && <button type="button" onClick={onRetry} className={btnOutline + " mt-4"}>Reintentar</button>}
     </div>
+  );
+}
+
+/** «Respondida por Diego · 8 oct, 15:20» y «Confirmada por Cristóbal · …». Sin datos (cotizaciones antiguas) no inventa nada. */
+export function TrackingLines({ q, className = "" }: { q: Quote; className?: string }) {
+  const rows = [
+    { label: respondedLabel(q), when: q.respondedAt },
+    { label: confirmedLabel(q), when: q.confirmedAt },
+  ].filter((r) => r.label);
+  if (rows.length === 0) return null;
+  return (
+    <ul className={`flex flex-col gap-0.5 ${className}`}>
+      {rows.map((r) => (
+        <li key={r.label} className="text-base font-semibold text-graphite">{r.label}{r.when ? <span className="font-normal"> · {fmtWhen(r.when)}</span> : null}</li>
+      ))}
+    </ul>
   );
 }
 
