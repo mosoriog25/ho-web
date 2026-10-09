@@ -4,17 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { Camera, Plus } from "@phosphor-icons/react";
 import QuoteActions from "./QuoteActions";
-import { EmptyState, LoadingState, PageHeader, PlateChip, QuoteChip, btnPrimary, cleanName } from "./ui";
+import { EmptyState, LoadingState, PageHeader, PlateChip, QuoteChip, TrackingLines, btnPrimary, cleanName } from "./ui";
+import { QuotesNav } from "./QuotesNav";
 import { serviceTitle, sourceLabel } from "@/lib/manual-quote";
 import { useAdminData } from "@/lib/data/use-admin";
 import type { Quote, QuoteStatus } from "@/lib/data/types";
 
-const tabs: QuoteStatus[] = ["nueva", "en_revision", "respondida"];
-const tabText: Record<QuoteStatus, string> = { nueva: "Nuevas", en_revision: "En revisión", respondida: "Respondidas" };
+const tabs: QuoteStatus[] = ["nueva", "en_revision", "respondida", "confirmada"];
+const tabText: Record<QuoteStatus, string> = { nueva: "Nuevas", en_revision: "En revisión", respondida: "Respondidas", confirmada: "Confirmadas" };
 const emptyText: Record<QuoteStatus, string> = {
   nueva: "No hay cotizaciones nuevas.",
   en_revision: "No hay cotizaciones en revisión.",
-  respondida: "Aún no has respondido cotizaciones.",
+  respondida: "No hay cotizaciones respondidas pendientes de confirmar.",
+  confirmada: "Aún no hay cotizaciones confirmadas.",
 };
 
 export default function QuotesScreen() {
@@ -28,8 +30,9 @@ export default function QuotesScreen() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Cotizaciones" />
+      <QuotesNav current="lista" />
       <Link href="/admin/cotizaciones/nueva" className={`${btnPrimary} !min-h-14 !text-base`}><Plus size={22} weight="bold" aria-hidden="true" /> Agregar cotización</Link>
-      <div role="tablist" aria-label="Estado de las cotizaciones" className="grid grid-cols-3 gap-2">
+      <div role="tablist" aria-label="Estado de las cotizaciones" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tabs.map((t) => {
           const n = by(t).length;
           const on = tab === t;
@@ -77,6 +80,7 @@ function QuoteCard({ q }: { q: Quote }) {
           </ul>
         ) : null}
         {q.description && <p className="mt-3 line-clamp-3 text-lg">{q.description}</p>}
+        <TrackingLines q={q} className="mt-2" />
         <p className="mt-2 flex items-center gap-1.5 text-base text-graphite">
           <Camera size={18} aria-hidden="true" /> {q.photos.length ? `${q.photos.length} ${q.photos.length === 1 ? "foto" : "fotos"}` : "Sin fotos"} · {new Date(q.createdAt).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}
         </p>

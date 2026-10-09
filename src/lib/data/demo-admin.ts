@@ -4,7 +4,7 @@ import { addDays, nowInZone } from "../chile-time";
 import { newCode } from "./demo-api";
 import { readStore, tryWriteStore, updateStore, writeStore, type Store } from "./demo-store";
 import { normalizePlate } from "../validation";
-import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStatus } from "./types";
+import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStepResult } from "./types";
 
 // ============================================================================
 // ADMIN EN MODO DEMO. Todo vive en este navegador; nada de esto es real.
@@ -53,8 +53,26 @@ export const demoAdminApi: HoAdminApi = {
     updateStore((s) => ({ ...s, appointments: s.appointments.map((a) => (a.id === id ? { ...a, assignedTo: memberId ?? undefined } : a)) }));
   },
 
-  async setQuoteStatus(id, status: QuoteStatus) {
-    updateStore((s) => ({ ...s, quotes: s.quotes.map((q) => (q.id === id ? { ...q, status } : q)) }));
+  async quoteStep(id, action, opts) {
+    const actor = opts?.actor ?? "Diego";
+    const now = new Date().toISOString();
+    const q0 = readStore().quotes.find((q) => q.id === id);
+    if (!q0) throw new HoApiError("invalid", "No encontramos esta cotización.");
+    const done = (q: Quote, outcome: QuoteStepResult["outcome"]): QuoteStepResult => ({ outcome, status: q.status, respondedBy: q.respondedBy, respondedAt: q.respondedAt, confirmedBy: q.confirmedBy, confirmedAt: q.confirmedAt });
+    const clear = { respondedBy: undefined, respondedAt: undefined, confirmedBy: undefined, confirmedAt: undefined };
+    let patch: Partial<Quote> | null = null;
+    let outcome: QuoteStepResult["outcome"] = "ok";
+    const s = q0.status;
+    if (action === "review") (s === "nueva" ? (patch = { status: "en_revision" }) : (outcome = s === "en_revision" ? "already" : "conflict"));
+    else if (action === "unreview") (s === "en_revision" ? (patch = { status: "nueva" }) : (outcome = s === "nueva" ? "already" : "conflict"));
+    else if (action === "respond") (s === "nueva" || s === "en_revision" ? (patch = { status: "respondida", respondedBy: actor, respondedAt: now }) : (outcome = "already"));
+    else if (action === "confirm") (s === "respondida" ? (patch = { status: "confirmada", confirmedBy: actor, confirmedAt: now }) : (outcome = s === "confirmada" ? "already" : "conflict"));
+    else if (action === "unconfirm") (s === "confirmada" ? (patch = { status: "respondida", confirmedBy: undefined, confirmedAt: undefined }) : (outcome = s === "respondida" ? "already" : "conflict"));
+    else (s === "respondida" || s === "confirmada" ? (patch = { status: opts?.to ?? "en_revision", ...clear }) : (outcome = s === (opts?.to ?? "en_revision") ? "already" : "conflict"));
+    if (!patch) return done(q0, outcome);
+    const next = { ...q0, ...patch };
+    updateStore((st) => ({ ...st, quotes: st.quotes.map((q) => (q.id === id ? next : q)) }));
+    return done(next, "ok");
   },
 
   async createManualQuote(requestId, draft) {

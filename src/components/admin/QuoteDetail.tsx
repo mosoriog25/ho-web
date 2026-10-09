@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Camera, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import PhotoViewer from "./PhotoViewer";
 import QuoteActions from "./QuoteActions";
-import { BackButton, EmptyState, LoadingState, PlateChip, QuoteChip, SectionTitle, btnOutline, cleanName, linkText } from "./ui";
+import { BackButton, EmptyState, LoadingState, PlateChip, QuoteChip, SectionTitle, TrackingLines, btnOutline, cleanName, linkText } from "./ui";
 import { formatClp, serviceTitle, sourceLabel } from "@/lib/manual-quote";
 import { useAdminData } from "@/lib/data/use-admin";
 import { customerKey } from "@/lib/phone";
@@ -37,6 +37,7 @@ export default function QuoteDetail() {
         </div>
         <h1 className="mt-3 font-display text-[2rem] font-extrabold leading-tight tracking-[-0.02em]">{cleanName(q.customer.name)}</h1>
         <p className="text-xl font-semibold text-graphite">{q.customer.phone}</p>
+        <TrackingLines q={q} className="mt-2" />
       </header>
 
       {/* ------------------------------------------------ fotos: lo primero y lo más grande */}

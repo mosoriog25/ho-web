@@ -42,7 +42,10 @@ export type Appointment = AppointmentRequest & {
 /** Persona del equipo que puede quedar a cargo de un trabajo (live: fila de public.staff; demo: Diego y Cristóbal). */
 export type TeamMember = { id: string; name: string };
 
-export type QuoteStatus = "nueva" | "en_revision" | "respondida";
+export type QuoteStatus = "nueva" | "en_revision" | "respondida" | "confirmada";
+/** Acciones de seguimiento de una cotización (ver admin_quote_step en la migración 0009). */
+export type QuoteStepAction = "review" | "unreview" | "respond" | "confirm" | "unconfirm" | "reopen";
+export type QuoteStepResult = { outcome: "ok" | "already" | "conflict"; status: QuoteStatus; respondedBy?: string; respondedAt?: string; confirmedBy?: string; confirmedAt?: string };
 
 export type QuoteRequest = {
   serviceId: ServiceId;
@@ -76,6 +79,12 @@ export type Quote = {
   internalNote?: string;
   /** Monto estimado en pesos chilenos. */
   estimatedAmount?: number;
+  /** Nombre completo de quien la marcó como respondida (de la sesión) y cuándo. Sin dato en cotizaciones antiguas. */
+  respondedBy?: string;
+  respondedAt?: string;
+  /** Nombre completo de quien la confirmó y cuándo. */
+  confirmedBy?: string;
+  confirmedAt?: string;
 };
 
 /** Cotización que el personal registra o corrige a mano. `photos` son data URLs JPEG ya comprimidas (solo al crear). */
@@ -138,7 +147,12 @@ export interface HoAdminApi {
   rescheduleAppointment(id: string, date: string, time: string): Promise<void>;
   blockSlot(date: string, time: string | null): Promise<void>;
   unblock(id: string): Promise<void>;
-  setQuoteStatus(id: string, status: QuoteStatus): Promise<void>;
+  /**
+   * Cambia el estado de una cotización o registra quién respondió/confirmó. Live: la función SQL toma a la persona de la SESIÓN
+   * (`actor` se ignora). Demo: `actor` es quien usa el Admin. Si otra persona ya hizo lo mismo, devuelve 'already' o 'conflict'
+   * sin sobrescribir.
+   */
+  quoteStep(id: string, action: QuoteStepAction, opts?: { actor?: string; to?: "nueva" | "en_revision" }): Promise<QuoteStepResult>;
   /** Registra una cotización recibida fuera de la web. `requestId` hace idempotente el guardado (doble toque, reintentos). */
   createManualQuote(requestId: string, draft: ManualQuoteDraft): Promise<{ id: string; code: string; created: boolean }>;
   /** Completa o corrige los datos de una cotización (web o manual). */
