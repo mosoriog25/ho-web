@@ -14,7 +14,7 @@ Cada persona, en cada teléfono: abrir H&O Admin → tocar su nombre (arriba) �
 - **Probar:** «Enviar aviso de prueba» manda un aviso genérico a los dispositivos de esa persona. **Desactivar** quita solo ese dispositivo; los otros se pueden quitar desde la lista.
 - Cerrar sesión en un dispositivo lo desactiva. Revocar el PIN de alguien (o quitarlo de `staff`) borra sus dispositivos en la base.
 
-Avisos: «Nueva cotización en H&O» y «Nueva solicitud de servicio en H&O». Sin nombres, teléfonos ni patentes. Al tocarlos se abre el detalle; sin sesión se pide el PIN y, al entrar, queda en ese mismo detalle. Los avisos de cotizaciones manuales llegan también a quien las registró (en sus otros dispositivos y en el mismo).
+Avisos: «nueva cotizacion, aweonao» (título para cotizaciones web y manuales; cuerpo «Toca para verla.») y «Nueva solicitud de servicio en H&O». Sin nombres, teléfonos ni patentes. Al tocarlos se abre el detalle; sin sesión se pide el PIN y, al entrar, queda en ese mismo detalle. Los avisos de cotizaciones manuales llegan también a quien las registró (en sus otros dispositivos y en el mismo).
 
 ## Diseño
 - **Web Push estándar (VAPID) con la librería `web-push`**, sin proveedor externo ni costo: los servicios push de Apple, Google y Mozilla son gratuitos. Un proveedor (OneSignal, etc.) agregaría costo/datos de terceros sin necesidad.
