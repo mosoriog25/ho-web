@@ -1,4 +1,5 @@
 import type { ServiceId } from "@/config/services";
+import type { ManualQuoteInput, QuoteSource } from "../manual-quote";
 
 export type AppointmentStatus = "pendiente" | "confirmada" | "en_servicio" | "completada" | "cancelada";
 
@@ -58,14 +59,27 @@ export type Quote = {
   id: string;
   code: string;
   status: QuoteStatus;
-  serviceId: ServiceId;
+  /** Un servicio de src/config/services.ts, o "otro" (cotización registrada a mano sin servicio definido). */
+  serviceId: ServiceId | "otro";
   customer: CustomerInput;
   vehicle?: Partial<Vehicle>;
   description: string;
   photos: string[]; // URLs firmadas (en producción, bucket privado). Vacío en demo.
   createdAt: string;
   isDemo?: boolean;
+  /** De dónde llegó: la web o una consulta registrada a mano. */
+  source: QuoteSource;
+  /** Quién la registró (id de staff). Solo las registradas a mano. */
+  createdBy?: string;
+  /** Responsable (id de staff). */
+  assignedTo?: string;
+  internalNote?: string;
+  /** Monto estimado en pesos chilenos. */
+  estimatedAmount?: number;
 };
+
+/** Cotización que el personal registra o corrige a mano. `photos` son data URLs JPEG ya comprimidas (solo al crear). */
+export type ManualQuoteDraft = ManualQuoteInput & { photos: string[] };
 
 export type TimeBlock = {
   id: string;
@@ -80,9 +94,12 @@ export type Availability = Record<string, string[]>;
 export type ApiErrorCode = "slot_taken" | "invalid" | "unavailable" | "too_many" | "unknown";
 export class HoApiError extends Error {
   code: ApiErrorCode;
-  constructor(code: ApiErrorCode, message: string) {
+  /** Mensajes por campo cuando el servidor rechaza datos (formulario). */
+  fields?: Record<string, string>;
+  constructor(code: ApiErrorCode, message: string, fields?: Record<string, string>) {
     super(message);
     this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -122,6 +139,10 @@ export interface HoAdminApi {
   blockSlot(date: string, time: string | null): Promise<void>;
   unblock(id: string): Promise<void>;
   setQuoteStatus(id: string, status: QuoteStatus): Promise<void>;
+  /** Registra una cotización recibida fuera de la web. `requestId` hace idempotente el guardado (doble toque, reintentos). */
+  createManualQuote(requestId: string, draft: ManualQuoteDraft): Promise<{ id: string; code: string; created: boolean }>;
+  /** Completa o corrige los datos de una cotización (web o manual). */
+  updateQuote(id: string, draft: ManualQuoteDraft): Promise<void>;
   /** Asigna (o quita con null) al responsable de un trabajo. */
   assignAppointment(id: string, memberId: string | null): Promise<void>;
 }

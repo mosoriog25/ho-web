@@ -3,9 +3,12 @@ import { bookingRules, type BookingRules } from "@/config/booking";
 import type { ServiceId } from "@/config/services";
 import { computeAvailability } from "../availability";
 import { addDays, nowInZone } from "../chile-time";
+import type { ManualQuoteDraft } from "./types";
 import { formatPhoneDisplay } from "../phone";
+import type { QuoteSource } from "../manual-quote";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import type { Store } from "./demo-store";
+import { dataUrlToBlob, putPhoto } from "./live-api";
 import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus, type TeamMember, type TimeBlock } from "./types";
 
 // ============================================================================
@@ -28,8 +31,10 @@ const APPT_SELECT_BASE =
   "id, code, status, service_id, slot_date, slot_time, comment, work_done, km, created_at, customer:customers(name, phone, email), vehicle:vehicles(plate, brand, model, year)";
 // assigned_to existe desde la migración 0006; si aún no se ejecutó, el Admin sigue funcionando sin responsable.
 const APPT_SELECT = `${APPT_SELECT_BASE}, assigned_to`;
-const QUOTE_SELECT =
+const QUOTE_SELECT_BASE =
   "id, code, status, service_id, description, vehicle_brand, vehicle_model, vehicle_plate, created_at, customer:customers(name, phone, email), photos:quote_photos(storage_path, created_at)";
+// Columnas de la migración 0008 (origen, quién la registró, responsable, nota, monto, año). Sin la migración se relee sin ellas.
+const QUOTE_SELECT = `${QUOTE_SELECT_BASE}, source, created_by, assigned_to, internal_note, estimated_amount, vehicle_year`;
 
 type ApptRow = {
   id: string; code: string; status: AppointmentStatus; service_id: string; slot_date: string; slot_time: string;
@@ -37,9 +42,10 @@ type ApptRow = {
   customer: CustomerRow | CustomerRow[] | null; vehicle: VehicleRow | VehicleRow[] | null;
 };
 type QuoteRow = {
-  id: string; code: string; status: QuoteStatus; service_id: string; description: string; vehicle_brand: string; vehicle_model: string;
+  id: string; code: string; status: QuoteStatus; service_id: string; description: string; vehicle_brand: string | null; vehicle_model: string | null;
   vehicle_plate: string | null; created_at: string; customer: CustomerRow | CustomerRow[] | null;
   photos: { storage_path: string; created_at: string }[] | null;
+  source?: QuoteSource; created_by?: string | null; assigned_to?: string | null; internal_note?: string | null; estimated_amount?: number | null; vehicle_year?: number | null;
 };
 
 export function mapAppointment(r: ApptRow): Appointment {
@@ -103,10 +109,15 @@ export function mapQuote(r: QuoteRow, urls: Map<string, string> = new Map()): Qu
     status: r.status,
     serviceId: r.service_id as ServiceId,
     customer: { name: c?.name ?? "(sin nombre)", phone: formatPhoneDisplay(c?.phone ?? ""), email: c?.email ?? undefined },
-    vehicle: { brand: r.vehicle_brand, model: r.vehicle_model, plate: r.vehicle_plate ?? undefined },
+    vehicle: { brand: r.vehicle_brand ?? undefined, model: r.vehicle_model ?? undefined, plate: r.vehicle_plate ?? undefined, year: r.vehicle_year ?? undefined },
     description: r.description,
     photos,
     createdAt: r.created_at,
+    source: r.source ?? "web",
+    createdBy: r.created_by ?? undefined,
+    assignedTo: r.assigned_to ?? undefined,
+    internalNote: r.internal_note ?? undefined,
+    estimatedAmount: r.estimated_amount ?? undefined,
   };
 }
 
@@ -114,16 +125,18 @@ export function mapQuote(r: QuoteRow, urls: Map<string, string> = new Map()): Qu
 export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnapshot> {
   const today = nowInZone(bookingRules.timezone).date;
   const apptQuery = (cols: string) => db.from("appointments").select(cols).order("slot_date", { ascending: false }).order("slot_time", { ascending: false }).limit(1000);
-  const [apptsFirst, blocks, quotes, rulesQ, settingsQ, teamQ] = await Promise.all([
+  const quoteQuery = (cols: string) => db.from("quotes").select(cols).order("created_at", { ascending: false }).limit(500);
+  const [apptsFirst, blocks, quotesFirst, rulesQ, settingsQ, teamQ] = await Promise.all([
     apptQuery(APPT_SELECT),
     db.from("time_blocks").select("id, slot_date, slot_time, reason").gte("slot_date", addDays(today, -30)),
-    db.from("quotes").select(QUOTE_SELECT).order("created_at", { ascending: false }).limit(500),
+    quoteQuery(QUOTE_SELECT),
     db.from("availability_rules").select("weekday, open_time, close_time, slot_minutes, capacity"),
     db.from("settings").select("key, value").in("key", ["min_advance_hours", "horizon_days", "availability_status"]),
     db.from("staff").select("user_id, display_name").order("display_name"),
   ]);
   // 42703 = columna inexistente (migración 0006 pendiente): se relee sin responsable.
   const appts = apptsFirst.error?.code === "42703" ? await apptQuery(APPT_SELECT_BASE) : apptsFirst;
+  const quotes = quotesFirst.error?.code === "42703" ? await quoteQuery(QUOTE_SELECT_BASE) : quotesFirst; // migración 0008 pendiente
   for (const q of [appts, blocks, quotes, rulesQ, settingsQ]) if (q.error) throw q.error;
   // Sin la migración 0006 el personal solo ve su propia fila: con menos de 2 personas no se ofrece asignar.
   const staffRows = teamQ.error ? [] : (teamQ.data ?? []);
@@ -219,6 +232,30 @@ function toApiError(e: { code?: string; message?: string }): HoApiError {
   return new HoApiError("unavailable", SAVE_ERROR);
 }
 
+type ErrBody = { error?: { code?: string; message?: string; fields?: Record<string, string> } };
+
+/** Llama a una ruta /api/admin (misma sesión por cookies). Convierte los rechazos en HoApiError con los mensajes por campo. */
+async function adminFetch<T>(url: string, method: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { method, cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new HoApiError("unavailable", SAVE_ERROR); // sin conexión
+  }
+  const json = (await res.json().catch(() => null)) as (T & ErrBody) | null;
+  if (res.status === 401) void refreshAdminData(); // sesión vencida: el shell muestra "Tu sesión venció"
+  if (!res.ok || !json) {
+    const e = json?.error;
+    throw new HoApiError(res.status >= 500 || res.status === 401 ? "unavailable" : "invalid", e?.message ?? SAVE_ERROR, e?.fields);
+  }
+  return json;
+}
+
+const draftBody = ({ photos: _photos, ...rest }: ManualQuoteDraft) => {
+  void _photos;
+  return rest;
+};
+
 /** Dependencias de las acciones (inyectables para probarlas con cualquier sesión). */
 export type LiveAdminDeps = {
   db: () => SupabaseClient;
@@ -292,6 +329,25 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
 
     async setQuoteStatus(id, status) {
       await write(db().from("quotes").update({ status }).eq("id", id).select("id"));
+    },
+
+    // Registrar y corregir pasan por el servidor (que exige sesión de personal) y por funciones SQL que corren con la sesión de la persona.
+    async createManualQuote(requestId, draft) {
+      let paths: string[] = [];
+      if (draft.photos.length > 0) {
+        const blobs = draft.photos.map(dataUrlToBlob);
+        const up = await adminFetch<{ uploads: { path: string; signedUrl: string }[] }>("/api/admin/quotes/uploads", "POST", { quoteId: requestId, count: blobs.length });
+        await Promise.all(up.uploads.map((u, i) => putPhoto(u.signedUrl, blobs[i])));
+        paths = up.uploads.map((u) => u.path);
+      }
+      const r = await adminFetch<{ id: string; code: string; created: boolean }>("/api/admin/quotes", "POST", { ...draftBody(draft), quoteId: requestId, paths });
+      await after();
+      return r;
+    },
+
+    async updateQuote(id, draft) {
+      await adminFetch("/api/admin/quotes/" + encodeURIComponent(id), "PATCH", draftBody(draft));
+      await after();
     },
   };
 }

@@ -2,8 +2,9 @@ import { bookingRules } from "@/config/booking";
 import { computeAvailability } from "../availability";
 import { addDays, nowInZone } from "../chile-time";
 import { newCode } from "./demo-api";
-import { readStore, updateStore, writeStore, type Store } from "./demo-store";
-import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus } from "./types";
+import { readStore, tryWriteStore, updateStore, writeStore, type Store } from "./demo-store";
+import { normalizePlate } from "../validation";
+import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStatus } from "./types";
 
 // ============================================================================
 // ADMIN EN MODO DEMO. Todo vive en este navegador; nada de esto es real.
@@ -55,7 +56,39 @@ export const demoAdminApi: HoAdminApi = {
   async setQuoteStatus(id, status: QuoteStatus) {
     updateStore((s) => ({ ...s, quotes: s.quotes.map((q) => (q.id === id ? { ...q, status } : q)) }));
   },
+
+  async createManualQuote(requestId, draft) {
+    const s = readStore();
+    const hit = s.quotes.find((q) => q.id === requestId);
+    if (hit) return { id: hit.id, code: hit.code, created: false };
+    const code = newCode(new Set(s.quotes.map((q) => q.code)));
+    const ok = tryWriteStore({ ...s, quotes: [demoQuoteFrom(requestId, code, draft), ...s.quotes] });
+    if (!ok) throw new HoApiError("unavailable", "No hay espacio en este navegador para guardar. Prueba sin fotos o borra los datos de prueba.");
+    return { id: requestId, code, created: true };
+  },
+
+  async updateQuote(id, draft) {
+    updateStore((s) => ({ ...s, quotes: s.quotes.map((q) => (q.id === id ? demoQuoteFrom(id, q.code, draft, q) : q)) }));
+  },
 };
+
+const demoQuoteFrom = (id: string, code: string, d: ManualQuoteDraft, prev?: Quote): Quote => ({
+  id,
+  code,
+  status: prev?.status ?? "nueva",
+  serviceId: d.serviceId as Quote["serviceId"],
+  customer: { name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim() || undefined },
+  vehicle: { plate: d.plate.trim() ? normalizePlate(d.plate) : undefined, brand: d.brand.trim() || undefined, model: d.model.trim() || undefined, year: d.year.trim() ? Number(d.year) : undefined },
+  description: d.description.trim(),
+  photos: prev?.photos ?? d.photos,
+  createdAt: prev?.createdAt ?? new Date().toISOString(),
+  isDemo: true,
+  source: prev?.source === "web" ? "web" : (d.source === "web" ? "otro" : d.source),
+  createdBy: prev?.createdBy ?? d.assignedTo ?? "Diego",
+  assignedTo: d.assignedTo || undefined,
+  internalNote: d.note.trim() || undefined,
+  estimatedAmount: d.amount.trim() ? Number(d.amount.replace(/\D/g, "")) : undefined,
+});
 
 export function clearDemoData() {
   writeStore({ appointments: [], blocks: [], quotes: [] });
@@ -83,10 +116,10 @@ export function loadDemoExamples() {
     mk({ serviceId: "reparaciones", vehicle: { plate: "DEMO33", brand: "Suzuki", model: "Grand Vitara" }, customer: { name: "Marta Rojas (demo)", phone: "+56 9 1111 0003" }, date: day(-20), time: "16:00", status: "completada", workDone: "Cambio de pastillas de freno delanteras.", km: 112500 }),
   ];
   const quotes: Quote[] = [
-    { id: crypto.randomUUID(), code: "HO-Q001", status: "nueva", serviceId: "carroceria-pintura", customer: { name: "Luis Vega (demo)", phone: "+56 9 1111 0006" }, vehicle: { plate: "DEMO66", brand: "Chevrolet", model: "Aveo" }, description: "Se me soltó la pintura del portón y tiene un golpe en la esquina trasera.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
-    { id: crypto.randomUUID(), code: "HO-Q002", status: "nueva", serviceId: "consignacion", customer: { name: "Rosa Muñoz (demo)", phone: "+56 9 1111 0007" }, vehicle: { plate: "DEMO77", brand: "Kia", model: "Rio" }, description: "Quiero vender mi auto y no sé por dónde partir.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
-    { id: crypto.randomUUID(), code: "HO-Q003", status: "en_revision", serviceId: "reparaciones", customer: { name: "Diego Mena (demo)", phone: "+56 9 1111 0008" }, description: "Pierde líquido debajo del auto cuando lo estaciono.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
-    { id: crypto.randomUUID(), code: "HO-Q004", status: "respondida", serviceId: "carroceria-pintura", customer: { name: "Elena Pizarro (demo)", phone: "+56 9 1111 0009" }, vehicle: { plate: "DEMO88", brand: "Volkswagen", model: "Gol" }, description: "Choque en el costado frontal derecho.", photos: [], createdAt: new Date().toISOString(), isDemo: true },
+    { id: crypto.randomUUID(), code: "HO-Q001", status: "nueva", serviceId: "carroceria-pintura", customer: { name: "Luis Vega (demo)", phone: "+56 9 1111 0006" }, vehicle: { plate: "DEMO66", brand: "Chevrolet", model: "Aveo" }, description: "Se me soltó la pintura del portón y tiene un golpe en la esquina trasera.", photos: [], createdAt: new Date().toISOString(), isDemo: true, source: "web" },
+    { id: crypto.randomUUID(), code: "HO-Q002", status: "nueva", serviceId: "consignacion", customer: { name: "Rosa Muñoz (demo)", phone: "+56 9 1111 0007" }, vehicle: { plate: "DEMO77", brand: "Kia", model: "Rio" }, description: "Quiero vender mi auto y no sé por dónde partir.", photos: [], createdAt: new Date().toISOString(), isDemo: true, source: "web" },
+    { id: crypto.randomUUID(), code: "HO-Q003", status: "en_revision", serviceId: "reparaciones", customer: { name: "Diego Mena (demo)", phone: "+56 9 1111 0008" }, description: "Pierde líquido debajo del auto cuando lo estaciono.", photos: [], createdAt: new Date().toISOString(), isDemo: true, source: "web" },
+    { id: crypto.randomUUID(), code: "HO-Q004", status: "respondida", serviceId: "carroceria-pintura", customer: { name: "Elena Pizarro (demo)", phone: "+56 9 1111 0009" }, vehicle: { plate: "DEMO88", brand: "Volkswagen", model: "Gol" }, description: "Choque en el costado frontal derecho.", photos: [], createdAt: new Date().toISOString(), isDemo: true, source: "web" },
   ];
   writeStore({ ...s, appointments: [...s.appointments, ...appts], quotes: [...s.quotes, ...quotes] });
 }

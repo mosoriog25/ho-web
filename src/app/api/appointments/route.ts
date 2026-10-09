@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { dispatchPush } from "@/lib/server/push";
 import { generateAppointmentCode } from "@/lib/server/codes";
 import { parseAppointmentBody } from "@/lib/server/appointments";
 import { fail, liveOnly, logError, ok, readJson, sameOrigin } from "@/lib/server/api";
@@ -53,7 +55,10 @@ export async function POST(request: Request) {
         p_slot_time: req.time,
         p_comment: d.comment,
       });
-      if (!error) return ok({ code });
+      if (!error) {
+        after(() => dispatchPush(db).then(() => undefined)); // aviso a H&O; su fallo no afecta la solicitud (el evento queda en la base)
+        return ok({ code });
+      }
 
       const msg = error.message ?? "";
       if (error.code === "23505" && msg.includes("appointments_one_active_per_slot")) return fail(409, "slot_taken", SLOT_TAKEN);

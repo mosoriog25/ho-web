@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { dispatchPush } from "@/lib/server/push";
 import { generateQuoteCode } from "@/lib/server/codes";
 import { fail, liveOnly, logError, ok, readJson, sameOrigin } from "@/lib/server/api";
 import { findBadPhotos, findStalePhotos, removePhotos } from "@/lib/server/quote-photos";
@@ -61,7 +63,11 @@ export async function POST(request: Request) {
         p_description: req.description,
         p_paths: paths,
       });
-      if (!error) return ok({ code });
+      if (!error) {
+        // Aviso a H&O DESPUÉS de responder. Su fallo no afecta la cotización: el evento ya quedó en la bandeja de la base y se reintenta.
+        after(() => dispatchPush(db).then(() => undefined));
+        return ok({ code });
+      }
 
       const msg = error.message ?? "";
       if (error.code === "23505" && msg.includes("quotes_code_key")) continue; // código repetido: se prueba otro
