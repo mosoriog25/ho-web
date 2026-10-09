@@ -38,4 +38,11 @@ Target team: proyectos-martin-osorio. Project: ho-web.
 - Production branch: codex/vercel-migration.
 - Six production variables configured in the dashboard. Private values are not stored in this repository.
 - Local validation: TypeScript, targeted ESLint, migration authentication tests and Next.js webpack production build passed. Turbopack could not bind its internal port in the local sandbox.
-- Custom domain cutover pending validation of the Vercel deployment.
+- Domain cutover completed after explicit DNS authorization. Vercel reports valid configurations for homotors.cl and www.homotors.cl, with HTTPS verified.
+- Netlify DNS remains authoritative. Apex A is 216.198.79.1 (TTL 300), www CNAME is ba1346707c5407fc.vercel-dns-017.com (TTL 300); the previous managed NETLIFY records were replaced. Google site verification TXT and nameservers are preserved.
+- www redirects permanently (308) to https://homotors.cl. Canonical, robots and sitemap remain on the existing domain.
+- Production availability returns 200; the browser loads 20 days of available hours. Existing business schedule still carries the pre-existing unconfirmed/test-rules notice.
+- Admin remains behind the email-link login gate. No customer booking, quote, upload or login email was submitted during migration validation.
+- Both unauthenticated GET and POST cleanup return 401. Vercel Cron is enabled for /api/cron/cleanup at 00:00 UTC; no destructive cleanup was run manually.
+- Old Netlify project was disabled reversibly after cutover to stop its scheduled function and resource use. Deployment/configuration retained; DNS zone remains active. Re-enable the project and restore its domain records for rollback.
+- Public HTTPS responses identify Vercel. Cloudflare and Google DNS resolvers return the new apex target.
