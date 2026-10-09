@@ -162,7 +162,7 @@ export default function QuoteFlow() {
           <path d="M24 41l11 11 21-23" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" />
         </svg>
         <h1 ref={headingRef} tabIndex={-1} className={`${stepTitle} !mt-6`} style={{ "--i": 3 } as React.CSSProperties}>Cotización recibida</h1>
-        <p className="rise mt-3 text-xl" style={{ "--i": 4 } as React.CSSProperties}>H&amp;O revisará la información y se pondrá en contacto contigo.</p>
+        <p className="rise mt-3 text-xl" style={{ "--i": 4 } as React.CSSProperties}>Revisaremos tu solicitud y te contactaremos vía WhatsApp al número que nos dejaste.</p>
         <div className="rise mt-8 rounded-[12px] border border-mist bg-white p-5 text-left" style={{ "--i": 5 } as React.CSSProperties}>
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-graphite">Tu referencia</p>
           <p className="mt-1 font-display text-3xl font-bold tracking-wider text-carbon">{code}</p>
