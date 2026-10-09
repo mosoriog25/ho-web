@@ -150,10 +150,11 @@ export async function run() {
   check("avisa a TODOS los dispositivos con acceso vigente (varios dispositivos y personas)", sum.sent === 3 && log.length === 3 && new Set(log.map((l) => l.endpoint)).size === 3, JSON.stringify(sum));
   check("no avisa retroactivamente: el evento anterior a los dispositivos no se envió", !log.some((l) => l.payload.url.includes(oldEvent)) && (await db.query("select count(*)::int n from push_deliveries where event_id=$1", [oldEvent])).rows[0].n === 0);
   const p = log[0].payload;
-  check("mensaje genérico y breve; sin nombres, teléfonos ni patentes", p.title === "Nueva cotización en H&O" && Object.keys(p).sort().join() === "body,tag,title,url" && !/Rosa|Cliente|KKLL|BBCD|\+?56\d{9}/i.test(p.title + p.body) && p.url === `/admin/cotizaciones/${ev1}`);
+  check("mensaje genérico y breve; sin nombres, teléfonos ni patentes", p.title === "nueva cotizacion, aweonao" && Object.keys(p).sort().join() === "body,tag,title,url" && !/Rosa|Cliente|KKLL|BBCD|\+?56\d{9}/i.test(p.title + p.body) && p.url === `/admin/cotizaciones/${ev1}`);
   check("el evento queda 'done' y cada entrega 'sent'", (await db.query("select status from push_events where id=$1", [ev1])).rows[0].status === "done" && (await db.query("select count(*)::int n from push_deliveries where event_id=$1 and status='sent'", [ev1])).rows[0].n === 3);
   log.length = 0;
   check("repetir el despacho no vuelve a enviar (sin duplicados)", (await dispatchPush(fake, sender())).sent === 0 && log.length === 0);
+  check("el título de cotización cabe completo en una notificación (corto, sin saltos)", p.title.length <= 40 && !/\n/.test(p.title) && p.body === "Toca para verla.");
   const evA = await mkEvent("appointment", -5);
   await dispatchPush(fake, sender());
   check("una solicitud de servicio usa su propio texto y su ruta", log.length === 3 && log[0].payload.title === "Nueva solicitud de servicio en H&O" && log[0].payload.url === `/admin/solicitud/${evA}`);

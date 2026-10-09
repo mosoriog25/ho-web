@@ -19,7 +19,7 @@ export type SendResult = { ok: true } | { ok: false; status: number; gone: boole
 export type Sender = (target: PushTarget, payload: PushPayload) => Promise<SendResult>;
 
 const TEXT = {
-  quote: { title: "Nueva cotización en H&O", body: "Toca para verla." },
+  quote: { title: "nueva cotizacion, aweonao", body: "Toca para verla." },
   appointment: { title: "Nueva solicitud de servicio en H&O", body: "Toca para verla." },
   test: { title: "Prueba de avisos de H&O", body: "Si ves esto, las notificaciones funcionan en este dispositivo." },
 } as const;
