@@ -70,7 +70,7 @@ function Panel({ s, on, anyOn, onActivate }: { s: Item; on: boolean; anyOn: bool
             sizes="38rem"
             loading="lazy"
             style={{ objectPosition: s.pos }}
-            className={`object-cover transition-[scale] duration-700 ease-ho ${on ? "scale-100" : "scale-[1.08]"}`}
+            className={`object-cover grayscale transition-[scale] duration-700 ease-ho ${on ? "scale-100" : "scale-[1.08]"}`}
           />
         </m.span>
         {/* los paneles inactivos retroceden: se oscurecen un poco */}
@@ -135,7 +135,7 @@ export default function Services() {
             <li key={s.id} className="w-[78%] shrink-0 snap-start sm:w-[46%]">
               <Wrap item={s} className="group block w-full rounded-[16px] border border-mist bg-white text-left transition-[border-color,transform] duration-200 ease-ho active:scale-[0.98]">
                 <span className="relative block aspect-[4/5] overflow-hidden rounded-t-[15px] bg-mist">
-                  <Image src={s.photo.src} alt={s.photo.alt} fill sizes="(min-width:640px) 46vw, 78vw" loading="lazy" style={{ objectPosition: s.pos }} className="object-cover transition-transform duration-300 ease-ho group-active:scale-[1.04]" />
+                  <Image src={s.photo.src} alt={s.photo.alt} fill sizes="(min-width:640px) 46vw, 78vw" loading="lazy" style={{ objectPosition: s.pos }} className="object-cover grayscale transition-transform duration-300 ease-ho group-active:scale-[1.04]" />
                 </span>
                 <span className="flex items-start justify-between gap-3 p-4">
                   <span className="block">
