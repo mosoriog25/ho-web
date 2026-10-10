@@ -86,6 +86,7 @@ export default function QuoteDetail() {
       </section>
 
       <QuoteActions q={q} />
+      <Link href={`/admin/cotizaciones/${q.id}/presupuesto`} className={btnOutline}>Hacer presupuesto PDF</Link>
       <Link href={`/admin/cotizaciones/${q.id}/editar`} className={btnOutline}>Completar o corregir datos</Link>
       <Link href={`/admin/clientes/${encodeURIComponent(customerKey(q.customer.phone))}`} className={linkText}>Ver ficha del cliente</Link>
 

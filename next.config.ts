@@ -13,6 +13,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/admin/budgets/*/pdf": ["./public/images/brand/logo-ho-motors-carbon.png"],
+  },
   poweredByHeader: false, // no anunciar "X-Powered-By: Next.js"
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

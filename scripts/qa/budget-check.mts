@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { PDFDocument } from "pdf-lib";
+import { BUDGET_SERVICES, budgetTotal, parseBudget } from "../../src/lib/budget.ts";
+import { makeBudgetPdf } from "../../src/lib/server/budget-pdf.ts";
+const id=crypto.randomUUID();
+const items=[{description:"Correa distribución",quantity:1,unitPrice:118000},{description:"Discos delanteros",quantity:2,unitPrice:40000},{description:"Pastillas delanteras",quantity:2,unitPrice:23500},{description:"Cables de bujía",quantity:4,unitPrice:10000},{description:"Correa de accesorio",quantity:1,unitPrice:14000},{description:"Mano de obra",quantity:1,unitPrice:150000}];
+assert.equal(budgetTotal(items),449000);
+for(const s of BUDGET_SERVICES)assert.ok(parseBudget({id,serviceId:s.id,items}));
+for(const bad of [{...items[0],quantity:-1},{...items[0],quantity:1.5},{...items[0],unitPrice:-1},{...items[0],unitPrice:NaN},{...items[0],description:""},{...items[0],description:"A".repeat(161)}])assert.equal(parseBudget({id,serviceId:"mantencion",items:[bad]}),null);
+assert.equal(parseBudget({id,serviceId:"mantencion",items:[]}),null);
+assert.equal(parseBudget({id,serviceId:"mantencion",items:Array(31).fill(items[0])}),null);
+assert.ok(parseBudget({id,serviceId:"mantencion",items:[{description:"Sin cobro",quantity:1,unitPrice:0}]}));
+const base={id,service_name:"Mecánica y mantención",items,total:449000,created_at:"2026-10-10T17:00:00Z",created_by_name:"Diego Hofer",customer_name:"Cliente de ejemplo",vehicle:"Chevrolet Aveo · AB1234",quote_code:"HO-EJEMPLO"};
+const pdf=await makeBudgetPdf(base);assert.equal((await PDFDocument.load(pdf)).getPageCount(),1);await writeFile("/private/tmp/ho-budget-example.pdf",pdf);
+const longItems=Array.from({length:30},(_,i)=>({description:`Trabajo adicional ${i+1}: revisión de componentes y reparación con terminaciones detalladas para el vehículo.`,quantity:1,unitPrice:1000}));
+const long=await makeBudgetPdf({...base,items:longItems,total:30000,customer_name:"Cliente con nombre extenso para comprobar el ajuste de líneas",vehicle:"Vehículo con modelo extendido",created_by_name:"Cristóbal Hofer"});assert.ok((await PDFDocument.load(long)).getPageCount()>1);await writeFile("/private/tmp/ho-budget-long.pdf",long);
+console.log("OK: selección de servicios, validación, cantidad por precio, ejemplo $449.000 y PDF multipágina.");
