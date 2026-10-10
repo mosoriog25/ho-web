@@ -31,11 +31,4 @@ export const pairs: Pair[] = [
     before: p("before-after/aveo-before-01.webp", 923, 630, "Antes: Chevrolet Aveo azul con la pintura del portón trasero desprendida", "Antes"),
     after: p("before-after/aveo-after-01.webp", 923, 818, "Después: Chevrolet Aveo azul con la parte trasera repintada", "Después"),
   },
-  {
-    id: "vw",
-    title: "Volkswagen",
-    work: "Reparación de golpe frontal y pintura",
-    before: p("before-after/vw-before-01.webp", 923, 688, "Antes: Volkswagen blanco con el frente chocado, capó doblado y foco roto", "Antes"),
-    after: p("before-after/vw-after-01.webp", 923, 818, "Después: el mismo Volkswagen con el frente reparado y pintado", "Después"),
-  },
 ];
