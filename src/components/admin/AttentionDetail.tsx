@@ -6,6 +6,7 @@ import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 import { useAdmin } from "./AdminProvider";
 import { AttentionChip, attentionIcon } from "./attention-ui";
 import ScheduleAttentionSheet from "./ScheduleAttentionSheet";
+import TaskFormSheet from "./TaskFormSheet";
 import { ConfirmDialog, PlateChip, Sheet, btnOutline, btnPrimary, cleanName } from "./ui";
 import { serviceById } from "@/config/services";
 import { durationLabel } from "@/lib/attention-time";
@@ -32,8 +33,9 @@ export default function AttentionDetail({ id, onClose }: { id: string | null; on
 
 function Body({ v, onClose }: { v: AttentionView; onClose: () => void }) {
   const { toast } = useAdmin();
-  const { team } = useAdminData();
+  const { team, tasksReady } = useAdminData();
   const [edit, setEdit] = useState(false);
+  const [newTask, setNewTask] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const busy = useRef(false);
   const { a, quote } = v;
@@ -110,6 +112,7 @@ function Body({ v, onClose }: { v: AttentionView; onClose: () => void }) {
         </div>
       </section>
 
+      {tasksReady && <button type="button" className={btnOutline + " !min-h-12"} onClick={() => setNewTask(true)}>Crear tarea para esta atención</button>}
       <div className="flex flex-col gap-3">
         {!isCancelled(a.status) && quote && <button type="button" className={btnPrimary + " !min-h-14 !text-base"} onClick={() => setEdit(true)}>Editar o reprogramar</button>}
         {isCancelled(a.status) ? (
@@ -119,6 +122,7 @@ function Body({ v, onClose }: { v: AttentionView; onClose: () => void }) {
         )}
       </div>
 
+      {tasksReady && <TaskFormSheet open={newTask} onClose={() => setNewTask(false)} preset={{ attentionId: a.id, quoteId: quote?.id, dueAt: a.startAt, title: quote ? `Atención ${quote.code}: ` : undefined }} />}
       {quote && <ScheduleAttentionSheet open={edit} onClose={() => setEdit(false)} quote={quote} attention={a} />}
       <ConfirmDialog
         open={confirmCancel}

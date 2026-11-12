@@ -60,7 +60,7 @@ export async function run() {
   const g = monthGrid("2026-12-10");
   check("rejilla mensual: semanas completas, parte en lunes y cubre el mes", g.length % 7 === 0 && g[0] === "2026-11-30" && g.includes("2026-12-31") && g.at(-1) === "2027-01-03");
   check("febrero de 28 días que empieza en lunes: 4 semanas", monthGrid("2027-02-10").length === 28);
-  const L = layoutDay(V.filter((v) => v.date === "2026-12-15"));
+  const L = layoutDay(V.filter((v) => v.date === "2026-12-15"), (v) => v.a.id);
   check("atenciones simultáneas se reparten en columnas sin taparse", L.filter((p) => p.v.startMin === 600).map((p) => p.col).sort().join() === "0,1" && L.filter((p) => p.v.startMin === 600).every((p) => p.cols === 2) && L.find((p) => p.v.a.id === "3")!.cols === 1);
 
   section("API demo (la misma interfaz que live): crear, duplicar, reprogramar, conflicto, cancelar");

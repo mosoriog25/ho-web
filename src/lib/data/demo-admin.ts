@@ -1,10 +1,12 @@
 import { bookingRules } from "@/config/booking";
 import { computeAvailability } from "../availability";
+import { isoToWall } from "../attention-time";
 import { addDays, nowInZone } from "../chile-time";
 import { newCode } from "./demo-api";
 import { readStore, tryWriteStore, updateStore, writeStore, type Store } from "./demo-store";
 import { normalizePlate } from "../validation";
-import { HoApiError, type Appointment, type AppointmentStatus, type Attention, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStepResult } from "./types";
+import { HoApiError, type AppNotification, type Task, type Appointment, type AppointmentStatus, type Attention, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStepResult } from "./types";
+import { computeReminders } from "../tasks";
 
 // ============================================================================
 // ADMIN EN MODO DEMO. Todo vive en este navegador; nada de esto es real.
@@ -12,7 +14,82 @@ import { HoApiError, type Appointment, type AppointmentStatus, type Attention, t
 
 export const DEMO_TEAM = [{ id: "Diego", name: "Diego" }, { id: "Cristóbal", name: "Cristóbal" }] as const;
 
+/** Quién usa el Admin en modo demo (el mismo valor que guarda AdminProvider). */
+const demoMe = () => {
+  try {
+    return window.localStorage.getItem("ho-demo-user") === "Cristóbal" ? "Cristóbal" : "Diego";
+  } catch {
+    return "Diego";
+  }
+};
+const fmtDue = (iso?: string) => {
+  if (!iso) return undefined;
+  const w = isoToWall(iso);
+  return `${w.date.split("-").reverse().join("-")} ${w.time}`;
+};
+const assignedNotes = (t: Task, users: string[], me: string, nowIso: string): AppNotification[] =>
+  users.filter((u) => u !== me).map((u) => ({ id: crypto.randomUUID(), kind: "task_assigned", taskId: t.id, title: `Nueva tarea: ${t.title}`, body: fmtDue(t.dueAt), createdAt: nowIso, userId: u }));
+
+/** Genera los recordatorios que corresponden ahora (idempotente por dedupeKey). La web demo lo ejecuta mientras el Admin está abierto. */
+export function runDemoReminders(nowMs: number = new Date().getTime()) {
+  const s = readStore();
+  const due = computeReminders(s.tasks, nowMs, Object.fromEntries(s.tasks.flatMap((t) => Object.entries(t.assignedAt ?? {}).map(([u, at]) => [`${t.id}:${u}`, at]))));
+  const have = new Set(s.notifications.map((n) => `${n.userId}|${n.dedupeKey}`));
+  const fresh = due.filter((d) => !have.has(`${d.userId}|${d.dedupeKey}`));
+  if (!fresh.length) return 0;
+  const nowIso = new Date(nowMs).toISOString();
+  updateStore((st) => ({ ...st, notifications: [...st.notifications, ...fresh.map((d): AppNotification => ({ id: crypto.randomUUID(), kind: "task_reminder", taskId: d.taskId, title: d.title, body: d.body, createdAt: nowIso, userId: d.userId, dedupeKey: d.dedupeKey }))] }));
+  return fresh.length;
+}
+
 export const demoAdminApi: HoAdminApi = {
+  async createTask(input) {
+    const now = new Date().toISOString();
+    const t: Task = { id: crypto.randomUUID(), title: input.title.trim(), description: input.description?.trim() || undefined, dueAt: input.dueAt ?? undefined, address: input.address?.trim() || undefined, priority: input.priority, status: "pendiente", reminderOffsets: input.reminderOffsets, quoteId: input.quoteId ?? undefined, attentionId: input.attentionId ?? undefined, assignees: [...new Set(input.assignees)], createdBy: demoMe(), createdAt: now, updatedAt: now, remindersFrom: now, assignedAt: Object.fromEntries([...new Set(input.assignees)].map((u) => [u, now])) };
+    updateStore((s) => ({ ...s, tasks: [...s.tasks, t], notifications: [...s.notifications, ...assignedNotes(t, t.assignees, demoMe(), now)] }));
+  },
+
+  async updateTask(id, patch, expectedUpdatedAt) {
+    const cur = readStore().tasks.find((t) => t.id === id);
+    if (!cur) throw new HoApiError("unavailable", "No se encontró la tarea.");
+    if (expectedUpdatedAt && cur.updatedAt !== expectedUpdatedAt) throw new HoApiError("conflict", "Esto cambió en otra sesión. Revisa los datos y vuelve a intentar.");
+    const me = demoMe();
+    const now = new Date().toISOString();
+    const assignees = patch.assignees ? [...new Set(patch.assignees)] : cur.assignees;
+    const added = assignees.filter((u) => !cur.assignees.includes(u));
+    const timeChanged = (patch.dueAt !== undefined && (patch.dueAt ?? undefined) !== cur.dueAt) || (patch.reminderOffsets !== undefined && patch.reminderOffsets.join() !== cur.reminderOffsets.join());
+    const next: Task = {
+      ...cur,
+      title: patch.title?.trim() ?? cur.title,
+      description: patch.description === undefined ? cur.description : patch.description?.trim() || undefined,
+      dueAt: patch.dueAt === undefined ? cur.dueAt : patch.dueAt ?? undefined,
+      address: patch.address === undefined ? cur.address : patch.address?.trim() || undefined,
+      priority: patch.priority ?? cur.priority,
+      reminderOffsets: patch.reminderOffsets ?? cur.reminderOffsets,
+      quoteId: patch.quoteId === undefined ? cur.quoteId : patch.quoteId ?? undefined,
+      attentionId: patch.attentionId === undefined ? cur.attentionId : patch.attentionId ?? undefined,
+      assignees,
+      assignedAt: { ...Object.fromEntries(assignees.map((u) => [u, cur.assignedAt?.[u] ?? now])), ...Object.fromEntries(added.map((u) => [u, now])) },
+      remindersFrom: timeChanged ? now : cur.remindersFrom,
+      updatedAt: now,
+    };
+    updateStore((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? next : t)), notifications: [...s.notifications, ...assignedNotes(next, added, me, now)] }));
+  },
+
+  async setTaskStatus(id, status, expectedUpdatedAt) {
+    const cur = readStore().tasks.find((t) => t.id === id);
+    if (!cur) throw new HoApiError("unavailable", "No se encontró la tarea.");
+    if (expectedUpdatedAt && cur.updatedAt !== expectedUpdatedAt) throw new HoApiError("conflict", "Esto cambió en otra sesión. Revisa los datos y vuelve a intentar.");
+    const now = new Date().toISOString();
+    updateStore((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status, completedAt: status === "completada" ? now : undefined, updatedAt: now } : t)) }));
+  },
+
+  async markNotificationsRead(ids) {
+    const me = demoMe();
+    const now = new Date().toISOString();
+    updateStore((s) => ({ ...s, notifications: s.notifications.map((n) => (n.userId === me && !n.readAt && (ids === "all" || ids.includes(n.id)) ? { ...n, readAt: now } : n)) }));
+  },
+
   async setAppointmentStatus(id, status: AppointmentStatus) {
     updateStore((s) => ({ ...s, appointments: s.appointments.map((a) => (a.id === id ? { ...a, status } : a)) }));
   },
@@ -138,7 +215,7 @@ const demoQuoteFrom = (id: string, code: string, d: ManualQuoteDraft, prev?: Quo
 });
 
 export function clearDemoData() {
-  writeStore({ appointments: [], blocks: [], quotes: [], attentions: [] });
+  writeStore({ appointments: [], blocks: [], quotes: [], attentions: [], tasks: [], notifications: [] });
 }
 
 /** Datos de ejemplo claramente inventados, relativos a hoy, para probar el Admin. */

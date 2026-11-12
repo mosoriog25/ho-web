@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarBlank, CheckCircle, ClipboardText, WhatsappLogo } from "@phosphor-icons/react";
 import { useAdmin } from "./AdminProvider";
 import { EmptyState, JobCard, LoadingState, PageHeader, SectionTitle, btnOutline, btnPrimary, card } from "./ui";
+import MyTasksCard from "./MyTasksCard";
 import UpcomingAttentions from "./UpcomingAttentions";
 import { useAppointmentActions } from "./useActions";
 import { bookingRules } from "@/config/booking";
@@ -121,6 +122,7 @@ export default function TodayScreen() {
       )}
 
       {ready && <UpcomingAttentions />}
+      {ready && <MyTasksCard />}
 
       {/* ------------------------------------------------ otros avisos */}
       {ready && (newQuotes > 0 || tomorrowCount > 0) && (

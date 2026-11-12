@@ -17,6 +17,8 @@ const suites: Record<string, Suite> = {
   "netlify-ip": { file: "./suites/netlify-ip.mts", desc: "G5.3: la IP del límite no se puede falsificar (solo contra un branch deploy de Netlify; escribe contadores)", needs: ["--allow-writes"], safe: false },
   cleanup: { file: "./suites/cleanup.mts", desc: "G5.2: limpieza en un prefijo AISLADO (qa-sandbox), fallos parciales, cron", needs: ["--allow-writes"], safe: false },
   "attentions-live": { file: "./suites/attentions-live.mts", desc: "Agenda de Atenciones contra Supabase REAL (requiere migración 0007 aplicada; crea y elimina datos TEST)", needs: ["--allow-writes", "--allow-auth-links"], safe: false },
+  tasks: { file: "./suites/tasks.mts", desc: "Tareas y notificaciones: recordatorios idempotentes (espejo del SQL), orden, mis tareas y API demo (sin red)", needs: [], safe: true },
+  "tasks-live": { file: "./suites/tasks-live.mts", desc: "Tareas y notificaciones contra Supabase REAL (requiere migración 0008 y QA_STAFF_EMAIL; crea y elimina datos TEST)", needs: ["--allow-writes", "--allow-auth-links"], safe: false },
   "admin-e2e": { file: "./suites/admin-e2e.mts", desc: "G3: acciones del Admin con una sesión de staff real (crea y elimina datos TEST)", needs: ["--allow-writes", "--allow-auth-links"], safe: false },
 };
 

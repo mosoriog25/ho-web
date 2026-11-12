@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { CalendarBlank, ClipboardText, House, Users } from "@phosphor-icons/react";
+import { CalendarBlank, CheckSquare, ClipboardText, House, Users } from "@phosphor-icons/react";
 import { useAdmin as useAdminCtx } from "./AdminProvider";
 import { Sheet, btnDanger, btnOutline, btnPrimary } from "./ui";
 import { adminEnabled, hoMode } from "@/config/booking";
@@ -13,10 +13,12 @@ import BrandLogo from "../home/BrandLogo";
 import ContactChooser from "../ContactChooser";
 import LogoutButton from "./LogoutButton";
 import PushSettings, { PushBanner, PushSync } from "./PushSettings";
+import NotificationBell from "./NotificationBell";
 
 const nav = [
   { href: "/admin", label: "Hoy", icon: House },
   { href: "/admin/agenda", label: "Agenda", icon: CalendarBlank },
+  { href: "/admin/tareas", label: "Tareas", icon: CheckSquare },
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: ClipboardText },
   { href: "/admin/clientes", label: "Clientes", icon: Users },
 ] as const;
@@ -64,7 +66,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   const pending = data.appointments.filter((a) => a.status === "pendiente").length;
   const newQuotes = data.quotes.filter((q) => q.status === "nueva").length;
-  const badge: Record<string, number> = { "/admin": pending, "/admin/cotizaciones": newQuotes };
+  const badge: Record<string, number> = { "/admin": pending, "/admin/cotizaciones": newQuotes, "/admin/tareas": data.tasksReady ? data.unreadCount : 0 };
   const isActive = (href: string) => (href === "/admin" ? path === "/admin" || path.startsWith("/admin/solicitud") : path.startsWith(href));
 
   return (
@@ -87,7 +89,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             ))}
           </nav>
           <div className="mt-auto flex flex-col items-start gap-2">
-            <UserChip name={user} onClick={() => setMenu(true)} label={`Sesión de ${user}. Abrir opciones`} />
+            <div className="flex items-center gap-2"><UserChip name={user} onClick={() => setMenu(true)} label={`Sesión de ${user}. Abrir opciones`} /><NotificationBell /></div>
             <p className="px-1 text-sm text-steel">{live ? "Sesión iniciada" : "Datos de prueba"}</p>
           </div>
         </div>
@@ -97,7 +99,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         {/* ------------- barra superior (móvil) */}
         <header className="on-dark sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between bg-carbon px-4 pt-[env(safe-area-inset-top)] text-white lg:hidden">
           <Link href="/admin" aria-label="H&O Admin, ir a Hoy" className="press flex min-h-12 items-center"><BrandLogo variant="white" className="h-10 w-auto" /></Link>
-          <UserChip name={user} onClick={() => setMenu(true)} label={`Sesión de ${user}. Abrir opciones`} />
+          <div className="flex items-center gap-2"><NotificationBell /><UserChip name={user} onClick={() => setMenu(true)} label={`Sesión de ${user}. Abrir opciones`} /></div>
         </header>
 
         {!online && (
@@ -129,7 +131,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
         {/* ------------- navegación inferior (móvil) */}
         <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-mist bg-white lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-          <ul className="mx-auto grid max-w-2xl grid-cols-4">
+          <ul className="mx-auto grid max-w-2xl grid-cols-5">
             {nav.map(({ href, label, icon: Icon }) => {
               const on = isActive(href);
               return (

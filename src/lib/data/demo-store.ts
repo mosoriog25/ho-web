@@ -1,4 +1,4 @@
-import type { Appointment, Attention, Quote, TimeBlock } from "./types";
+import type { AppNotification, Appointment, Attention, Quote, Task, TimeBlock } from "./types";
 
 // ============================================================================
 // ALMACÉN DEMO (localStorage). Datos de prueba: no son reales y no salen de este navegador.
@@ -7,8 +7,8 @@ import type { Appointment, Attention, Quote, TimeBlock } from "./types";
 export const DEMO_KEY = "ho-demo-v1";
 const EVENT = "ho-demo-change";
 
-export type Store = { appointments: Appointment[]; blocks: TimeBlock[]; quotes: Quote[]; attentions: Attention[] };
-export const emptyStore = (): Store => ({ appointments: [], blocks: [], quotes: [], attentions: [] });
+export type Store = { appointments: Appointment[]; blocks: TimeBlock[]; quotes: Quote[]; attentions: Attention[]; tasks: Task[]; notifications: AppNotification[] };
+export const emptyStore = (): Store => ({ appointments: [], blocks: [], quotes: [], attentions: [], tasks: [], notifications: [] });
 
 export function readStore(): Store {
   try {

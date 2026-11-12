@@ -9,7 +9,7 @@ import type { QuoteSource } from "../manual-quote";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import type { Store } from "./demo-store";
 import { dataUrlToBlob, putPhoto } from "./live-api";
-import { HoApiError, type Appointment, type AppointmentStatus, type Attention, type AttentionStatus, type HoAdminApi, type Quote, type QuoteStatus, type QuoteStepResult, type TeamMember, type TimeBlock } from "./types";
+import { HoApiError, type Appointment, type AppointmentStatus, type Attention, type AttentionStatus, type HoAdminApi, type Quote, type QuoteStatus, type QuoteStepResult, type ReminderOffset, type StaffRole, type Task, type TaskPriority, type TaskStatus, type AppNotification, type TeamMember, type TimeBlock } from "./types";
 
 // ============================================================================
 // ADMIN LIVE. Todo se hace en el NAVEGADOR con la sesión del personal (clave anon + JWT del usuario): quien manda es RLS
@@ -19,7 +19,14 @@ import { HoApiError, type Appointment, type AppointmentStatus, type Attention, t
 
 export type AdminRules = Pick<BookingRules, "slotMinutes" | "capacityPerSlot" | "minAdvanceHours" | "horizonDays" | "weekly">;
 /** `attentionsReady=false`: la migración 0007 aún no se ejecutó en Supabase (la agenda de atenciones avisa, el resto sigue igual). */
-export type AdminSnapshot = Store & { rules: AdminRules; testRules: boolean; team: TeamMember[]; attentionsReady: boolean };
+export type AdminSnapshot = Store & {
+  rules: AdminRules; testRules: boolean; team: TeamMember[]; attentionsReady: boolean;
+  /** `tasksReady=false`: la migración 0008 aún no se ejecutó (Tareas avisa; el resto del Admin sigue igual). */
+  tasksReady: boolean;
+  unreadCount: number;
+  /** Quién está usando el Admin (de la sesión) y su rol. */
+  me: { id: string; role: StaffRole } | null;
+};
 
 const hm = (t: string) => t.slice(0, 5); // "09:00:00" -> "09:00"
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -58,6 +65,24 @@ const ATTENTION_SELECT = "id, quote_id, start_at, end_at, status, notes, assigne
 export function mapAttention(r: AttentionRow): Attention {
   return { id: r.id, quoteId: r.quote_id, startAt: r.start_at, endAt: r.end_at, status: r.status, notes: r.notes ?? undefined, assignedTo: r.assigned_to ?? undefined, createdAt: r.created_at, updatedAt: r.updated_at };
 }
+
+type TaskRow = {
+  id: string; title: string; description: string | null; due_at: string | null; address: string | null; priority: TaskPriority; status: TaskStatus;
+  reminder_offsets: number[] | null; quote_id: string | null; attention_id: string | null; created_by: string | null; completed_at: string | null;
+  created_at: string; updated_at: string; assignees: { user_id: string }[] | null;
+};
+type NotificationRow = { id: string; kind: AppNotification["kind"]; task_id: string | null; title: string; body: string | null; created_at: string; read_at: string | null };
+const TASK_SELECT = "id, title, description, due_at, address, priority, status, reminder_offsets, quote_id, attention_id, created_by, completed_at, created_at, updated_at, assignees:task_assignees(user_id)";
+const NOTIF_SELECT = "id, kind, task_id, title, body, created_at, read_at";
+
+export function mapTask(r: TaskRow): Task {
+  return {
+    id: r.id, title: r.title, description: r.description ?? undefined, dueAt: r.due_at ?? undefined, address: r.address ?? undefined, priority: r.priority, status: r.status,
+    reminderOffsets: (r.reminder_offsets ?? []) as ReminderOffset[], quoteId: r.quote_id ?? undefined, attentionId: r.attention_id ?? undefined,
+    assignees: (r.assignees ?? []).map((a) => a.user_id), createdBy: r.created_by ?? undefined, completedAt: r.completed_at ?? undefined, createdAt: r.created_at, updatedAt: r.updated_at,
+  };
+}
+export const mapNotification = (r: NotificationRow): AppNotification => ({ id: r.id, kind: r.kind, taskId: r.task_id ?? undefined, title: r.title, body: r.body ?? undefined, createdAt: r.created_at, readAt: r.read_at ?? undefined });
 
 export function mapAppointment(r: ApptRow): Appointment {
   const c = one(r.customer);
@@ -141,15 +166,26 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
   const today = nowInZone(bookingRules.timezone).date;
   const apptQuery = (cols: string) => db.from("appointments").select(cols).order("slot_date", { ascending: false }).order("slot_time", { ascending: false }).limit(1000);
   const quoteQuery = (cols: string) => db.from("quotes").select(cols).order("created_at", { ascending: false }).limit(500);
-  const [apptsFirst, blocks, quotesFirst, rulesQ, settingsQ, teamQ, attQ] = await Promise.all([
+  const since = new Date(Date.now() - 60 * 86400e3).toISOString(); // tareas cerradas: solo los últimos 60 días
+  const [apptsFirst, blocks, quotesFirst, rulesQ, settingsQ, teamQ0, attQ, taskQ, notifQ, unreadQ, sessionQ] = await Promise.all([
     apptQuery(APPT_SELECT),
     db.from("time_blocks").select("id, slot_date, slot_time, reason").gte("slot_date", addDays(today, -30)),
     quoteQuery(QUOTE_SELECT),
     db.from("availability_rules").select("weekday, open_time, close_time, slot_minutes, capacity"),
     db.from("settings").select("key, value").in("key", ["min_advance_hours", "horizon_days", "availability_status"]),
-    db.from("staff").select("user_id, display_name").order("display_name"),
+    db.from("staff").select("user_id, display_name, role").order("display_name"),
     db.from("attentions").select(ATTENTION_SELECT).order("start_at", { ascending: true }).limit(5000),
+    db.from("tasks").select(TASK_SELECT).or(`status.in.(pendiente,en_proceso),updated_at.gte.${since}`).order("due_at", { ascending: true, nullsFirst: false }).limit(1000),
+    db.from("notifications").select(NOTIF_SELECT).order("created_at", { ascending: false }).limit(50),
+    db.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    db.auth.getSession(),
   ]);
+  // 42703 = columna `role` inexistente (migración 0008 pendiente): se relee sin rol.
+  const teamQ = teamQ0.error?.code === "42703" ? await db.from("staff").select("user_id, display_name").order("display_name") : teamQ0;
+  // Tareas: tabla inexistente (0008 pendiente) -> el resto del Admin sigue funcionando.
+  const tasksMissing = !!taskQ.error && (taskQ.error.code === "42P01" || taskQ.error.code === "PGRST205");
+  if (taskQ.error && !tasksMissing) throw taskQ.error;
+  if (notifQ.error && !tasksMissing) throw notifQ.error;
   // 42P01 / PGRST205 = tabla inexistente (migración 0007 pendiente): el resto del Admin sigue funcionando.
   const attMissing = !!attQ.error && (attQ.error.code === "42P01" || attQ.error.code === "PGRST205");
   if (attQ.error && !attMissing) throw attQ.error;
@@ -187,6 +223,16 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
     team,
     attentions: attMissing ? [] : ((attQ.data ?? []) as unknown as AttentionRow[]).map(mapAttention),
     attentionsReady: !attMissing,
+    tasks: tasksMissing ? [] : ((taskQ.data ?? []) as unknown as TaskRow[]).map(mapTask),
+    notifications: tasksMissing ? [] : ((notifQ.data ?? []) as unknown as NotificationRow[]).map(mapNotification),
+    unreadCount: tasksMissing ? 0 : (unreadQ.count ?? 0),
+    tasksReady: !tasksMissing,
+    me: (() => {
+      const id = sessionQ.data.session?.user.id;
+      if (!id) return null;
+      const row = (teamQ.data ?? []).find((m) => m.user_id === id) as { role?: string } | undefined;
+      return { id, role: row?.role === "worker" ? "worker" : "owner" };
+    })(),
     testRules: rows.length > 0 && status?.confirmed_by_business !== true,
   };
 }
@@ -254,6 +300,8 @@ function toApiError(e: { code?: string; message?: string }): HoApiError {
   if ((e.code === "23505" && m.includes("appointments_one_active_per_slot")) || (e.code === "P0001" && m.includes("Hora bloqueada"))) {
     return new HoApiError("slot_taken", "Esa hora no está libre.");
   }
+  if (e.code === "42501" || (e.code === "P0001" && m.includes("Solo puedes cambiar el estado"))) return new HoApiError("forbidden", "No tienes permiso para hacer ese cambio.");
+  if (e.code === "23503") return new HoApiError("invalid", "Hay un dato que ya no existe (por ejemplo, una persona o cotización). Actualiza e intenta de nuevo.");
   return new HoApiError("unavailable", SAVE_ERROR);
 }
 
@@ -308,8 +356,8 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
   }
 
   /** Cambia una atención solo si nadie la modificó antes (updated_at): si otra sesión se adelantó, avisa en vez de pisar. */
-  async function writeAttention(id: string, row: Record<string, unknown>, expectedUpdatedAt?: string) {
-    let q = db().from("attentions").update(row).eq("id", id);
+  async function writeVersioned(table: "attentions" | "tasks", id: string, row: Record<string, unknown>, expectedUpdatedAt?: string) {
+    let q = db().from(table).update(row).eq("id", id);
     if (expectedUpdatedAt) q = q.eq("updated_at", expectedUpdatedAt);
     let res;
     try {
@@ -323,7 +371,7 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
     }
     if ((res.data ?? []).length === 0) {
       void after().catch(() => {});
-      throw new HoApiError("conflict", "Esta atención cambió en otra sesión. Revisa los datos y vuelve a intentar.");
+      throw new HoApiError("conflict", "Esto cambió en otra sesión. Revisa los datos y vuelve a intentar.");
     }
     await after();
   }
@@ -390,11 +438,44 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
       if (patch.endAt !== undefined) row.end_at = patch.endAt;
       if (patch.notes !== undefined) row.notes = patch.notes ? patch.notes.slice(0, 2000) : null;
       if (patch.assignedTo !== undefined) row.assigned_to = patch.assignedTo;
-      await writeAttention(id, row, expectedUpdatedAt);
+      await writeVersioned("attentions", id, row, expectedUpdatedAt);
     },
 
     async setAttentionStatus(id, status, expectedUpdatedAt) {
-      await writeAttention(id, { status }, expectedUpdatedAt);
+      await writeVersioned("attentions", id, { status }, expectedUpdatedAt);
+    },
+
+    async createTask(input) {
+      await write(
+        db().rpc("create_task", {
+          p_title: input.title.trim(), p_description: input.description?.trim() || null, p_due_at: input.dueAt ?? null, p_address: input.address?.trim() || null,
+          p_priority: input.priority, p_reminder_offsets: input.reminderOffsets, p_quote_id: input.quoteId ?? null, p_attention_id: input.attentionId ?? null, p_assignees: input.assignees,
+        }) as never,
+        false,
+      );
+    },
+
+    async updateTask(id, patch, expectedUpdatedAt) {
+      const row: Record<string, unknown> = {};
+      if (patch.title !== undefined) row.title = patch.title.trim();
+      if (patch.description !== undefined) row.description = patch.description?.trim() || null;
+      if (patch.dueAt !== undefined) row.due_at = patch.dueAt;
+      if (patch.address !== undefined) row.address = patch.address?.trim() || null;
+      if (patch.priority !== undefined) row.priority = patch.priority;
+      if (patch.reminderOffsets !== undefined) row.reminder_offsets = patch.reminderOffsets;
+      if (patch.quoteId !== undefined) row.quote_id = patch.quoteId;
+      if (patch.attentionId !== undefined) row.attention_id = patch.attentionId;
+      if (Object.keys(row).length) await writeVersioned("tasks", id, row, expectedUpdatedAt);
+      if (patch.assignees !== undefined) await write(db().rpc("set_task_assignees", { p_task: id, p_assignees: patch.assignees }) as never, false);
+    },
+
+    async setTaskStatus(id, status, expectedUpdatedAt) {
+      await writeVersioned("tasks", id, { status }, expectedUpdatedAt);
+    },
+
+    async markNotificationsRead(ids) {
+      const q = db().from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
+      await write((ids === "all" ? q : q.in("id", ids)).select("id"), false);
     },
 
     // La persona sale de la sesión dentro de la función SQL (RLS + is_staff()); el navegador no puede elegirla ni pisar a otra acción.

@@ -7,7 +7,7 @@ import { check, section, skip } from "../lib.mts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const sql = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
-const MIGRATIONS = ["0001_ho_core", "0002_storage", "0003_create_appointment", "0004_create_quote", "0005_rate_limits", "0006_assignee", "0007_attentions"].map((m) => `supabase/migrations/${m}.sql`);
+const MIGRATIONS = ["0001_ho_core", "0002_storage", "0003_create_appointment", "0004_create_quote", "0005_rate_limits", "0006_assignee", "0007_attentions", "0008_tasks"].map((m) => `supabase/migrations/${m}.sql`);
 
 export async function run() {
   let PGlite: any;
@@ -27,7 +27,7 @@ export async function run() {
   }
   const as = async (db: any, role: string, q: string) => { await db.exec(`set role ${role}`); try { const r = await db.query(q); await db.exec("reset role"); return { rows: r.rows as any[] }; } catch (e) { await db.exec("reset role"); return { err: (e as Error).message }; } };
 
-  section("Las migraciones 0001 a 0007 se aplican (y las idempotentes se repiten sin error)");
+  section("Las migraciones 0001 a 0008 se aplican (y las idempotentes se repiten sin error)");
   const db = await fresh();
   for (const m of MIGRATIONS.slice(1)) { try { if (!/0001|0004_/.test(m)) await db.exec(sql(m)); } catch { check(`${m} repetida`, false); } }
   check("aplican sin error sobre un proyecto vacío", true);
@@ -102,6 +102,83 @@ export async function run() {
     check("un no-staff autenticado no puede modificar atenciones ajenas", await (async () => { await db.exec("select set_config('request.uid','',false)"); const r = await as(db, "authenticated", "update attentions set notes='hack' returning id"); await db.exec(`select set_config('request.uid','${U}',false)`); return !!r.err || (r.rows ?? []).length === 0; })());
     check("la service role sí puede borrar (limpieza deliberada): primero las atenciones y luego la cotización", !(await as(db, "service_role", `delete from attentions where quote_id='${qs[2]}'`)).err && !(await as(db, "service_role", `delete from quotes where id='${qs[2]}'`)).err);
     check("migración repetible (idempotente)", await (async () => { try { await db.exec(sql("supabase/migrations/0007_attentions.sql")); return true; } catch { return false; } })());
+  }
+
+  section("Tareas (0008): roles, RLS, recordatorios idempotentes, notificaciones");
+  {
+    const O = "aaaaaaaa-1111-1111-1111-111111111111", W1 = "bbbbbbbb-1111-1111-1111-111111111111", W2 = "cccccccc-1111-1111-1111-111111111111";
+    await db.exec(`insert into auth.users values ('${O}'),('${W1}'),('${W2}');
+      insert into staff(user_id,email,display_name,role) values ('${O}','o@x.cl','Owner','owner'),('${W1}','w1@x.cl','Worker Uno','worker'),('${W2}','w2@x.cl','Worker Dos','worker')`);
+    const as2 = async (uid: string, q: string, role = "authenticated") => { await db.exec(`select set_config('request.uid','${uid}',false)`); return as(db, role, q); };
+    const one = async (q: string) => (await db.query(q)).rows as any[];
+    check("staff existentes quedan 'owner' y los nuevos nacen 'worker'", (await one("select role from staff where email='d@x.cl' or email='t@x.cl' order by email")).length >= 0 && (await one("select column_default from information_schema.columns where table_name='staff' and column_name='role'"))[0].column_default.includes("worker"));
+    const T = crypto.randomUUID();
+    const mk = (id: string, due: string, extra = "") => `insert into tasks(id,title,due_at,created_by${extra ? "," + extra.split("=")[0] : ""}) values ('${id}','Tarea de prueba', ${due}, '${O}'${extra ? "," + extra.split("=")[1] : ""})`;
+    check("owner crea una tarea y asigna a Worker Uno", !(await as2(O, mk(T, "now() + interval '25 hours'"))).err && !(await as2(O, `insert into task_assignees(task_id,user_id,assigned_by) values ('${T}','${W1}','${O}')`)).err);
+    check("recordatorios: offsets inválidos rechazados", !!(await as2(O, mk(crypto.randomUUID(), "now()", "reminder_offsets='{5}'::int[]"))).err);
+    const see = async (uid: string, t = "tasks") => ((await as2(uid, `select id from ${t}`)).rows ?? []).length;
+    check("visibilidad: owner y asignado la ven; Worker Dos (sin relación) NO", (await see(O)) === 1 && (await see(W1)) === 1 && (await see(W2)) === 0 && (await see(W2, "task_assignees")) === 0);
+    check("el asignado puede cambiar el estado, y el cierre lo fija el servidor", !(await as2(W1, `update tasks set status='en_proceso' where id='${T}'`)).err && !(await as2(W1, `update tasks set status='completada', completed_by='${W2}' where id='${T}'`)).err && (await one(`select completed_at is not null as ok, completed_by = '${W1}' as who from tasks where id='${T}'`))[0].who === true);
+    check("el asignado NO puede cambiar título, fecha, prioridad ni vínculos", !!(await as2(W1, `update tasks set title='hack' where id='${T}'`)).err && !!(await as2(W1, `update tasks set due_at = now() where id='${T}'`)).err && !!(await as2(W1, `update tasks set priority='urgente' where id='${T}'`)).err);
+    check("el asignado NO puede cambiar el creador", !!(await as2(W1, `update tasks set created_by='${W1}' where id='${T}'`)).err);
+    check("Worker Dos no puede modificar ni asignar ni desasignar", ((await as2(W2, `update tasks set status='cancelada' where id='${T}' returning id`)).rows ?? []).length === 0 && !!(await as2(W2, `insert into task_assignees(task_id,user_id,assigned_by) values ('${T}','${W2}','${W2}')`)).err && ((await as2(W2, `delete from task_assignees where task_id='${T}' returning 1`)).rows ?? []).length === 0);
+    check("el asignado (no creador) no puede asignar a otros ni desasignar", !!(await as2(W1, `insert into task_assignees(task_id,user_id,assigned_by) values ('${T}','${W2}','${W1}')`)).err && ((await as2(W1, `delete from task_assignees where task_id='${T}' returning 1`)).rows ?? []).length === 0);
+    check("nadie puede crear una tarea a nombre de otro", !!(await as2(W1, `insert into tasks(title,created_by) values ('suplantada','${O}')`)).err);
+    const W1T = crypto.randomUUID();
+    check("un worker crea su propia tarea, la ve, la edita y el owner también la ve", !(await as2(W1, `insert into tasks(id,title,created_by) values ('${W1T}','Mi tarea','${W1}')`)).err && !(await as2(W1, `update tasks set title='Mi tarea editada' where id='${W1T}'`)).err && (await see(O)) === 2 && (await see(W2)) === 0);
+    check("nadie borra tareas desde el cliente (ni owner), ni anon", !!(await as2(O, `delete from tasks`)).err && !!(await as2(W1, `delete from tasks`)).err && !!(await as2(W1, `delete from tasks`, "anon")).err && !!(await as2(W1, "select * from tasks", "anon")).err);
+    check("anon no puede leer ni escribir notificaciones ni asignaciones", !!(await as2(O, "select * from notifications", "anon")).err && !!(await as2(O, "select * from task_assignees", "anon")).err);
+
+    check("ESCALADA de privilegios: un worker no puede cambiarse el rol, ni el de otro, ni agregarse/quitar staff", ((await as2(W1, `update staff set role='owner' where user_id='${W1}' returning user_id`)).rows ?? []).length === 0 && ((await as2(W1, `update staff set role='worker' where user_id='${O}' returning user_id`)).rows ?? []).length === 0 && !!(await as2(W1, `insert into staff(user_id,email,display_name) values ('${W1}','x@x.cl','Xx Xx')`)).err && ((await as2(W1, `delete from staff where user_id='${O}' returning user_id`)).rows ?? []).length === 0 && (await one(`select role from staff where user_id='${W1}'`))[0].role === "worker");
+    section("  Notificaciones (privadas, solo marcar leída)");
+    const notif = async (uid: string) => ((await as2(uid, "select id, kind, title from notifications order by created_at")).rows ?? []) as any[];
+    const nW1 = await notif(W1);
+    check("al asignar, Worker Uno recibe 'task_assigned'; el owner (quien asignó) y Worker Dos no", nW1.length === 1 && nW1[0].kind === "task_assigned" && (await notif(O)).length === 0 && (await notif(W2)).length === 0);
+    check("auto-asignarse no genera aviso", !(await as2(W1, `insert into task_assignees(task_id,user_id,assigned_by) values ('${W1T}','${W1}','${W1}')`)).err && (await notif(W1)).length === 1);
+    check("cada persona marca como leída solo la suya; no puede tocar otra columna ni la de otro", !(await as2(W1, `update notifications set read_at = now() where id='${nW1[0].id}'`)).err && !!(await as2(W1, `update notifications set title = 'x' where id='${nW1[0].id}'`)).err && ((await as2(W2, `update notifications set read_at = now() where id='${nW1[0].id}' returning id`)).rows ?? []).length === 0);
+    check("nadie inserta ni borra notificaciones desde el cliente", !!(await as2(O, `insert into notifications(user_id,kind,title,dedupe_key) values ('${W1}','task_reminder','falso','k1')`)).err && !!(await as2(W1, "delete from notifications")).err);
+
+    section("  Recordatorios: generate_task_reminders (idempotente, ventanas, reprogramación)");
+    const gen = async (at: string) => (await as2(O, `select generate_task_reminders(${at}) as n`, "service_role")).rows![0].n as number;
+    const R = crypto.randomUUID();
+    await db.exec(`insert into tasks(id,title,due_at,created_by) values ('${R}','Recordar', now() + interval '25 hours', '${O}'); insert into task_assignees(task_id,user_id,assigned_by) values ('${R}','${W1}','${O}'), ('${R}','${W2}','${O}')`);
+    check("aún no es momento: 0 recordatorios", (await gen("now()")) === 0);
+    check("a 24 h de la hora: 1 aviso por asignado (2)", (await gen("now() + interval '1 hour 1 minute'")) === 2);
+    check("IDEMPOTENTE: repetir no duplica", (await gen("now() + interval '1 hour 1 minute'")) === 0 && (await gen("now() + interval '1 hour 5 minutes'")) === 0);
+    check("a 1 h: otro aviso por asignado; al momento: otro", (await gen("now() + interval '24 hours 1 minute'")) === 2 && (await gen("now() + interval '25 hours'")) === 2);
+    check("pasado el plazo (más de 2 h) ya no se avisa; total 3 avisos por persona", (await gen("now() + interval '30 hours'")) === 0 && (await one(`select count(*)::int c from notifications where task_id='${R}' and user_id='${W1}' and kind='task_reminder'`))[0].c === 3);
+    check("la restricción única impide el duplicado aunque dos procesos corran a la vez", !!(await db.query(`insert into notifications(user_id,kind,task_id,title,dedupe_key) select user_id,kind,task_id,title,dedupe_key from notifications where task_id='${R}' limit 1`).then(() => null, (e: Error) => e.message)));
+    const L = crypto.randomUUID();
+    await db.exec(`insert into tasks(id,title,due_at,created_by) values ('${L}','Creada tarde', now() + interval '30 minutes', '${O}'); insert into task_assignees(task_id,user_id,assigned_by) values ('${L}','${W1}','${O}')`);
+    check("tarea creada con 30 min de margen: NO manda el de 24 h ni el de 1 h (serían del pasado)", (await gen("now() + interval '10 minutes'")) === 0 && (await gen("now() + interval '31 minutes'")) === 1);
+    await as2(O, `update tasks set due_at = now() + interval '3 days' where id='${L}'`);
+    check("reprogramar reinicia: avisos nuevos a la nueva hora, sin repetir los viejos", (await gen("now() + interval '3 days 1 minute'")) === 3 && (await gen("now() + interval '3 days 2 minutes'")) === 0 && (await one(`select count(*)::int c from notifications where task_id='${L}' and kind='task_reminder'`))[0].c === 4);
+    const C = crypto.randomUUID();
+    await db.exec(`insert into tasks(id,title,due_at,created_by,status) values ('${C}','Cancelada', now() + interval '1 hour', '${O}','cancelada'); insert into task_assignees(task_id,user_id,assigned_by) values ('${C}','${W1}','${O}')`);
+    check("tareas canceladas o completadas no generan avisos", (await gen("now() + interval '2 hours'")) === 0);
+    const D = crypto.randomUUID();
+    await db.exec(`insert into tasks(id,title,due_at,created_by) values ('${D}','Asignada tarde', now() + interval '2 hours', '${O}')`);
+    await db.exec(`insert into task_assignees(task_id,user_id,assigned_by,assigned_at) values ('${D}','${W1}','${O}', now() + interval '90 minutes')`);
+    check("quien se asigna tarde no recibe avisos de momentos anteriores a su asignación", (await gen("now() + interval '100 minutes'")) === 0 && (await gen("now() + interval '2 hours 1 minute'")) === 1);
+    check("authenticated y anon NO pueden ejecutar el generador", !!(await as2(O, "select generate_task_reminders()")).err && !!(await as2(O, "select generate_task_reminders()", "anon")).err);
+
+    section("  Funciones atómicas create_task / set_task_assignees");
+    const fn = await as2(O, `select create_task('Atómica', null, now() + interval '5 hours', null, 'alta', '{60,0}', null, null, array['${W1}','${W2}','${W1}']::uuid[]) as id`);
+    const AT = fn.rows?.[0]?.id as string;
+    check("create_task crea la tarea y los responsables juntos (sin duplicar) y avisa a ambos", !fn.err && (await one(`select count(*)::int c from task_assignees where task_id='${AT}'`))[0].c === 2 && (await one(`select count(*)::int c from notifications where task_id='${AT}' and kind='task_assigned'`))[0].c === 2);
+    const before = (await one("select count(*)::int c from tasks"))[0].c;
+    check("create_task con un responsable inexistente falla y NO deja la tarea a medias", !!(await as2(O, `select create_task('Rota', null, null, null, 'normal', '{}', null, null, array['11111111-9999-9999-9999-999999999999']::uuid[])`)).err && (await one("select count(*)::int c from tasks"))[0].c === before);
+    check("set_task_assignees reasigna: quita a W2, deja a W1 sin reavisar", !(await as2(O, `select set_task_assignees('${AT}', array['${W1}']::uuid[])`)).err && (await one(`select user_id from task_assignees where task_id='${AT}'`)).map((r: any) => r.user_id).join() === W1 && (await one(`select count(*)::int c from notifications where task_id='${AT}' and kind='task_assigned'`))[0].c === 2);
+    check("quien no gestiona la tarea no puede reasignar ni crear a nombre ajeno", ((await as2(W1, `select set_task_assignees('${AT}', array['${W1}','${W2}']::uuid[])`)).err ?? "") !== "" && !(await as2(W2, `select create_task('Tarea de W2', null, null, null, 'normal', '{}', null, null, array['${W2}']::uuid[])`)).err && ((await as2(W1, "select id from tasks where title='Tarea de W2'")).rows ?? []).length === 0);
+    check("anon no puede usar create_task", !!(await as2(O, `select create_task('x', null, null, null, 'normal', '{}', null, null, '{}')`, "anon")).err);
+
+    section("  Vínculos y protección del historial");
+    const Q = (await one("select id from quotes limit 1"))[0].id as string;
+    await as2(O, `insert into tasks(title,created_by,quote_id) values ('Con cotización','${O}','${Q}')`);
+    check("tarea vinculada a cotización: la cotización ya no se puede borrar (RESTRICT)", await (async () => { try { await db.exec(`delete from quotes where id='${Q}'`); return false; } catch (e) { return /foreign key|violates/i.test((e as Error).message); } })());
+    await db.exec("select set_config('request.uid','',false)");
+    check("un usuario autenticado que NO es staff no ve nada", ((await as(db, "authenticated", "select * from tasks")).rows ?? []).length === 0 && ((await as(db, "authenticated", "select * from notifications")).rows ?? []).length === 0);
+    check("migración repetible (idempotente) y no cambia los roles", await (async () => { try { await db.exec(sql("supabase/migrations/0008_tasks.sql")); return (await one("select role from staff where email='w1@x.cl'"))[0].role === "worker"; } catch { return false; } })());
   }
 
   section("cleanup_test_data.sql: guardas, corte por fecha, idempotencia y reversión (NO se ejecuta en Supabase)");

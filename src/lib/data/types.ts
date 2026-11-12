@@ -108,6 +108,60 @@ export type Attention = {
 export type AttentionInput = { quoteId: string; startAt: string; endAt: string; notes?: string; assignedTo?: string | null };
 export type AttentionPatch = { startAt?: string; endAt?: string; notes?: string | null; assignedTo?: string | null };
 
+// ---------------------------------------------------------------- Tareas y notificaciones internas (solo Admin)
+export type TaskStatus = "pendiente" | "en_proceso" | "completada" | "cancelada";
+export type TaskPriority = "baja" | "normal" | "alta" | "urgente";
+/** Minutos antes de la hora de la tarea: 1440 = 24 h, 60 = 1 h, 0 = al momento. */
+export type ReminderOffset = 1440 | 60 | 0;
+export type StaffRole = "owner" | "worker";
+
+export type Task = {
+  id: string;
+  title: string;
+  description?: string;
+  dueAt?: string; // instante ISO (UTC); se muestra en America/Santiago. Sin fecha = sin recordatorios
+  address?: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  reminderOffsets: ReminderOffset[];
+  quoteId?: string;
+  attentionId?: string;
+  assignees: string[]; // ids de TeamMember
+  createdBy?: string;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Solo demo: cuándo empezaron a contar los recordatorios y cuándo se asignó cada persona (en live lo lleva la base). */
+  remindersFrom?: string;
+  assignedAt?: Record<string, string>;
+};
+
+export type TaskInput = {
+  title: string;
+  description?: string;
+  dueAt?: string | null;
+  address?: string;
+  priority: TaskPriority;
+  reminderOffsets: ReminderOffset[];
+  quoteId?: string | null;
+  attentionId?: string | null;
+  assignees: string[];
+};
+export type TaskPatch = Partial<TaskInput>;
+
+export type AppNotification = {
+  id: string;
+  kind: "task_assigned" | "task_reminder";
+  taskId?: string;
+  title: string;
+  body?: string;
+  createdAt: string;
+  readAt?: string;
+  /** Solo demo (en live RLS entrega únicamente las propias). */
+  userId?: string;
+  dedupeKey?: string;
+};
+
 export type TimeBlock = {
   id: string;
   date: string;
@@ -118,7 +172,7 @@ export type TimeBlock = {
 // Horas libres por día, ya filtradas por reglas, bloqueos, reservas y anticipación mínima.
 export type Availability = Record<string, string[]>;
 
-export type ApiErrorCode = "slot_taken" | "already_scheduled" | "conflict" | "invalid" | "unavailable" | "too_many" | "unknown";
+export type ApiErrorCode = "slot_taken" | "already_scheduled" | "conflict" | "forbidden" | "invalid" | "unavailable" | "too_many" | "unknown";
 export class HoApiError extends Error {
   code: ApiErrorCode;
   /** Mensajes por campo cuando el servidor rechaza datos (formulario). */
@@ -183,4 +237,11 @@ export interface HoAdminApi {
   /** `expectedUpdatedAt`: si otra sesión la cambió después, falla con "conflict" en vez de pisar el cambio. */
   updateAttention(id: string, patch: AttentionPatch, expectedUpdatedAt?: string): Promise<void>;
   setAttentionStatus(id: string, status: AttentionStatus, expectedUpdatedAt?: string): Promise<void>;
+
+  // --- Tareas y notificaciones
+  createTask(input: TaskInput): Promise<void>;
+  updateTask(id: string, patch: TaskPatch, expectedUpdatedAt?: string): Promise<void>;
+  setTaskStatus(id: string, status: TaskStatus, expectedUpdatedAt?: string): Promise<void>;
+  /** Marca como leídas las indicadas, o todas las no leídas con "all". */
+  markNotificationsRead(ids: string[] | "all"): Promise<void>;
 }

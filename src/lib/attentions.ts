@@ -100,12 +100,12 @@ export const addMonths = (date: string, n: number) => {
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}-01`;
 };
 
-export type Placed = { v: AttentionView; col: number; cols: number };
-/** Reparte en columnas las atenciones que se solapan en el tiempo (se muestran lado a lado, nunca una sobre otra). */
-export function layoutDay(views: AttentionView[]): Placed[] {
-  const sorted = [...views].sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin || a.a.id.localeCompare(b.a.id));
-  const out: Placed[] = [];
-  let group: Placed[] = [];
+export type Placed<T> = { v: T; col: number; cols: number };
+/** Reparte en columnas lo que se solapa en el tiempo (se muestran lado a lado, nunca uno sobre otro). Sirve para atenciones y tareas. */
+export function layoutDay<T extends { startMin: number; endMin: number }>(views: T[], key: (v: T) => string): Placed<T>[] {
+  const sorted = [...views].sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin || key(a).localeCompare(key(b)));
+  const out: Placed<T>[] = [];
+  let group: Placed<T>[] = [];
   let groupEnd = -1;
   const flush = () => {
     const cols = Math.max(1, ...group.map((p) => p.col + 1));

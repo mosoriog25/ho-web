@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { CalendarPlus, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { CalendarPlus, CheckSquare, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import { useAdmin } from "./AdminProvider";
 import { AttentionChip } from "./attention-ui";
 import ScheduleAttentionSheet from "./ScheduleAttentionSheet";
+import TaskFormSheet from "./TaskFormSheet";
 import { btnOutline, btnPrimary } from "./ui";
 import { adminApi, useAdminData } from "@/lib/data/use-admin";
 import { HoApiError, type Quote, type QuoteStepAction } from "@/lib/data/types";
@@ -21,10 +22,12 @@ import { shortName } from "@/lib/quote-tracking";
 export default function QuoteActions({ q }: { q: Quote }) {
   const { toast, user } = useAdmin();
   const busy = useRef(false); // un doble toque no repite la acción
-  const { attentionViews, attentionsReady } = useAdminData();
+  const { attentionViews, attentionsReady, tasksReady } = useAdminData();
+  const [newTask, setNewTask] = useState(false);
   const [sched, setSched] = useState(false);
   const active = attentionViews.find((v) => v.a.quoteId === q.id && isLive(v.a.status));
   const last = active ?? [...attentionViews].reverse().find((v) => v.a.quoteId === q.id);
+  const run = async (action: QuoteStepAction, msg: (by: string) => string, undo?: { action: QuoteStepAction; to?: "nueva" | "en_revision" }) => {
     if (busy.current) return;
     busy.current = true;
     try {
@@ -67,6 +70,8 @@ export default function QuoteActions({ q }: { q: Quote }) {
       </div>
       {q.status === "confirmada" && <button type="button" className={btnOutline} onClick={() => void run("unconfirm", () => "Confirmación quitada")}>Quitar confirmación</button>}
       {(q.status === "respondida" || q.status === "confirmada") && <button type="button" className={btnOutline} onClick={() => void run("reopen", () => "Vuelta a revisión")}>Volver a revisión</button>}
+      {tasksReady && <button type="button" className="press inline-flex min-h-12 items-center justify-center gap-2 text-base font-bold underline decoration-orange decoration-2 underline-offset-4" onClick={() => setNewTask(true)}><CheckSquare size={20} weight="bold" aria-hidden="true" /> Crear tarea para esta cotización</button>}
+      {tasksReady && <TaskFormSheet open={newTask} onClose={() => setNewTask(false)} preset={{ quoteId: q.id, title: `Cotización ${q.code}: ` }} />}
       {attentionsReady && <ScheduleAttentionSheet open={sched} onClose={() => setSched(false)} quote={q} attention={active?.a} />}
     </div>
   );
