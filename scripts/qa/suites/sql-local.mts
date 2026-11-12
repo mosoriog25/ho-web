@@ -7,7 +7,7 @@ import { check, section, skip } from "../lib.mts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const sql = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
-const MIGRATIONS = ["0001_ho_core", "0002_storage", "0003_create_appointment", "0004_create_quote", "0005_rate_limits"].map((m) => `supabase/migrations/${m}.sql`);
+const MIGRATIONS = ["0001_ho_core", "0002_storage", "0003_create_appointment", "0004_create_quote", "0005_rate_limits", "0006_assignee", "0007_attentions"].map((m) => `supabase/migrations/${m}.sql`);
 
 export async function run() {
   let PGlite: any;
@@ -27,7 +27,7 @@ export async function run() {
   }
   const as = async (db: any, role: string, q: string) => { await db.exec(`set role ${role}`); try { const r = await db.query(q); await db.exec("reset role"); return { rows: r.rows as any[] }; } catch (e) { await db.exec("reset role"); return { err: (e as Error).message }; } };
 
-  section("Las migraciones 0001 a 0005 se aplican (y las idempotentes se repiten sin error)");
+  section("Las migraciones 0001 a 0007 se aplican (y las idempotentes se repiten sin error)");
   const db = await fresh();
   for (const m of MIGRATIONS.slice(1)) { try { if (!/0001|0004_/.test(m)) await db.exec(sql(m)); } catch { check(`${m} repetida`, false); } }
   check("aplican sin error sobre un proyecto vacío", true);
@@ -71,6 +71,39 @@ export async function run() {
   for (const role of ["anon", "authenticated"]) check(`${role} no puede usar las funciones ni la tabla`, !!(await as(db, role, "select * from rate_limit_hit('x',5,60)")).err && !!(await as(db, role, "select * from rate_limits")).err && !!(await as(db, role, "insert into rate_limits(key,window_start,hits) values ('x',now(),1)")).err);
   check("la tabla no tiene columna de IP", (await db.query("select column_name from information_schema.columns where table_name='rate_limits' order by 1")).rows.map((r: any) => r.column_name).join() === "hits,key,window_start");
 
+  section("Agenda de Atenciones (0007): RLS, una vigente por cotización, horas simultáneas, historial protegido");
+  {
+    const U = "22222222-2222-2222-2222-222222222222";
+    await db.exec(`insert into auth.users values ('${U}'); insert into staff values ('${U}','t@x.cl','Tester')`);
+    await db.exec("insert into quotes(code,service_id,customer_id,vehicle_brand,vehicle_model,description) select 'HO-QA77','reparaciones',customer_id,'Kia','Rio','Cotización de prueba' from quotes limit 1");
+    const qs = (await db.query("select id from quotes order by code limit 3")).rows.map((r: any) => r.id as string);
+    const ins = (q: string, s: string, e: string, st = "pendiente") => `insert into attentions(quote_id,start_at,end_at,status) values ('${q}','${s}','${e}','${st}')`;
+    const asStaff = (q: string) => as(db, "authenticated", q);
+    await db.exec(`select set_config('request.uid','${U}',false)`);
+    check("staff agenda una atención", !(await asStaff(ins(qs[0], "2026-11-20T13:00:00Z", "2026-11-20T14:00:00Z"))).err);
+    const dup = await asStaff(ins(qs[0], "2026-11-21T13:00:00Z", "2026-11-21T14:00:00Z"));
+    check("segunda atención VIGENTE de la misma cotización: rechazada (sin duplicados)", /attentions_one_active_per_quote/.test(dup.err ?? ""));
+    check("horas simultáneas de OTRAS cotizaciones: permitidas", !(await asStaff(ins(qs[1], "2026-11-20T13:00:00Z", "2026-11-20T14:00:00Z"))).err && !(await asStaff(ins(qs[2], "2026-11-20T13:00:00Z", "2026-11-20T14:00:00Z"))).err);
+    check("cancelar conserva el historial y permite agendar de nuevo", !(await asStaff(`update attentions set status='cancelada' where quote_id='${qs[0]}'`)).err && !(await asStaff(ins(qs[0], "2026-11-22T13:00:00Z", "2026-11-22T14:00:00Z"))).err && (await db.query(`select count(*)::int c from attentions where quote_id='${qs[0]}'`)).rows[0].c === 2);
+    check("reactivar la cancelada con otra vigente: rechazado", /attentions_one_active_per_quote/.test((await asStaff(`update attentions set status='pendiente' where quote_id='${qs[0]}' and status='cancelada'`)).err ?? ""));
+    check("fin <= inicio y duración > 24 h: rechazados", !!(await asStaff(ins(qs[1], "2026-12-01T13:00:00Z", "2026-12-01T13:00:00Z", "cancelada"))).err && !!(await asStaff(ins(qs[1], "2026-12-01T13:00:00Z", "2026-12-02T14:00:00Z", "cancelada"))).err);
+    check("estado inexistente: rechazado", !!(await asStaff(ins(qs[1], "2026-12-03T13:00:00Z", "2026-12-03T14:00:00Z", "inventado"))).err);
+    const before = (await db.query(`select updated_at from attentions where quote_id='${qs[1]}'`)).rows[0].updated_at;
+    await new Promise((r) => setTimeout(r, 20));
+    await asStaff(`update attentions set notes='x' where quote_id='${qs[1]}'`);
+    check("updated_at se actualiza solo", +new Date((await db.query(`select updated_at from attentions where quote_id='${qs[1]}'`)).rows[0].updated_at) > +new Date(before));
+    check("anon no puede leer ni escribir", !!(await as(db, "anon", "select * from attentions")).err && !!(await as(db, "anon", ins(qs[1], "2026-12-05T13:00:00Z", "2026-12-05T14:00:00Z"))).err);
+    await db.exec("select set_config('request.uid','',false)");
+    check("usuario autenticado que NO es staff: no ve ni escribe", ((await as(db, "authenticated", "select * from attentions")).rows ?? []).length === 0 && !!(await as(db, "authenticated", ins(qs[1], "2026-12-06T13:00:00Z", "2026-12-06T14:00:00Z"))).err);
+    check("borrar una cotización CON atenciones: bloqueado (historial protegido, RESTRICT)", await (async () => { try { await db.exec(`delete from quotes where id='${qs[2]}'`); return false; } catch (e) { return /attentions_quote_id_fkey|foreign key/i.test((e as Error).message); } })() && (await db.query("select count(*)::int c from attentions")).rows[0].c >= 4);
+    check("el personal NO puede borrar atenciones (sin permiso DELETE) y anon tampoco", !!(await asStaff(`delete from attentions where quote_id='${qs[1]}'`)).err && !!(await as(db, "anon", "delete from attentions")).err);
+    await db.exec(`select set_config('request.uid','${U}',false)`);
+    check("el personal tampoco puede vaciar la tabla (TRUNCATE)", !!(await asStaff("truncate attentions")).err);
+    check("un no-staff autenticado no puede modificar atenciones ajenas", await (async () => { await db.exec("select set_config('request.uid','',false)"); const r = await as(db, "authenticated", "update attentions set notes='hack' returning id"); await db.exec(`select set_config('request.uid','${U}',false)`); return !!r.err || (r.rows ?? []).length === 0; })());
+    check("la service role sí puede borrar (limpieza deliberada): primero las atenciones y luego la cotización", !(await as(db, "service_role", `delete from attentions where quote_id='${qs[2]}'`)).err && !(await as(db, "service_role", `delete from quotes where id='${qs[2]}'`)).err);
+    check("migración repetible (idempotente)", await (async () => { try { await db.exec(sql("supabase/migrations/0007_attentions.sql")); return true; } catch { return false; } })());
+  }
+
   section("cleanup_test_data.sql: guardas, corte por fecha, idempotencia y reversión (NO se ejecuta en Supabase)");
   const CLEAN = sql("supabase/test-data/cleanup_test_data.sql");
   const withVals = (confirm: string, before: string) => CLEAN.replace("v_before  timestamptz := null;", `v_before  timestamptz := ${before};`).replace("v_confirm text        := 'NO';", `v_confirm text        := '${confirm}';`);
@@ -89,11 +122,13 @@ export async function run() {
   const counts = async (d: any) => JSON.stringify((await d.query(`select 'a' t,count(*)::int c from appointments union all select 'q',count(*)::int from quotes union all select 'p',count(*)::int from quote_photos union all select 'c',count(*)::int from customers union all select 'v',count(*)::int from vehicles union all select 'b',count(*)::int from time_blocks union all select 'r',count(*)::int from rate_limits union all select 's',count(*)::int from staff union all select 'ru',count(*)::int from availability_rules union all select 'st',count(*)::int from settings`)).rows);
   const run2 = async (d: any, q: string) => { try { await d.exec(q); return null; } catch (e) { try { await d.exec("rollback"); } catch { /* sin transacción */ } return (e as Error).message; } };
   let d = await seed(); const c0 = await counts(d);
+  await d.exec(`insert into attentions(quote_id,start_at,end_at,created_at) values ('cccccccc-0000-0000-0000-000000000001','2026-11-20T13:00:00Z','2026-11-20T14:00:00Z', now()-interval '10 days'), ('cccccccc-0000-0000-0000-000000000002','2026-11-21T13:00:00Z','2026-11-21T14:00:00Z', now())`);
   check("tal cual (sin editar) cancela y no borra nada", /Cancelado/.test((await run2(d, CLEAN)) ?? "") && (await counts(d)) === c0);
   check("confirmado pero sin fecha de corte: cancela", /fecha y hora de corte/.test((await run2(d, withVals("BORRAR-DATOS-TEST", "null"))) ?? ""));
   check("fecha de corte en el futuro: cancela (protege lo real)", /futuro/.test((await run2(d, withVals("BORRAR-DATOS-TEST", "now() + interval '1 day'"))) ?? "") && (await counts(d)) === c0);
   check("con confirmación y corte válido se ejecuta", (await run2(d, withVals("BORRAR-DATOS-TEST", "now() - interval '1 day'"))) === null);
   const c1 = JSON.parse(await counts(d)); const get = (k: string) => c1.find((x: any) => x.t === k).c;
+  check("las atenciones de cotizaciones TEST se borran y la de la cotización REAL se conserva", (await d.query("select count(*)::int c from attentions")).rows[0].c === 1);
   check("borra lo anterior al corte, conserva lo posterior y NO toca staff, reglas ni ajustes", ["a", "q", "p", "c", "v", "b", "r"].every((k) => get(k) === 1) && get("s") === 1 && get("ru") === 1 && get("st") === 1);
   const after = await counts(d); check("es idempotente", (await run2(d, withVals("BORRAR-DATOS-TEST", "now() - interval '1 day'"))) === null && (await counts(d)) === after);
   d = await seed(); await d.exec(`insert into appointments(code,service_id,customer_id,vehicle_id,slot_date,slot_time,created_at) values ('HO-NEW2','mantencion','aaaaaaaa-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000001','2026-11-04','09:00', now())`);

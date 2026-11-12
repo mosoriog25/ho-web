@@ -1,11 +1,18 @@
 "use client";
 
-import { useRef } from "react";
-import { Phone, WhatsappLogo } from "@phosphor-icons/react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { CalendarPlus, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import { useAdmin } from "./AdminProvider";
+import { AttentionChip } from "./attention-ui";
+import ScheduleAttentionSheet from "./ScheduleAttentionSheet";
 import { btnOutline, btnPrimary } from "./ui";
-import { adminApi } from "@/lib/data/use-admin";
+import { adminApi, useAdminData } from "@/lib/data/use-admin";
 import { HoApiError, type Quote, type QuoteStepAction } from "@/lib/data/types";
+import { isLive } from "@/lib/attentions";
+import { formatDateLong } from "@/lib/chile-time";
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 import { customerWhatsAppUrl, toTelHref } from "@/lib/phone";
 import { msgHello } from "@/lib/messages";
 import { shortName } from "@/lib/quote-tracking";
@@ -14,7 +21,10 @@ import { shortName } from "@/lib/quote-tracking";
 export default function QuoteActions({ q }: { q: Quote }) {
   const { toast, user } = useAdmin();
   const busy = useRef(false); // un doble toque no repite la acción
-  const run = async (action: QuoteStepAction, msg: (by: string) => string, undo?: { action: QuoteStepAction; to?: "nueva" | "en_revision" }) => {
+  const { attentionViews, attentionsReady } = useAdminData();
+  const [sched, setSched] = useState(false);
+  const active = attentionViews.find((v) => v.a.quoteId === q.id && isLive(v.a.status));
+  const last = active ?? [...attentionViews].reverse().find((v) => v.a.quoteId === q.id);
     if (busy.current) return;
     busy.current = true;
     try {
@@ -41,12 +51,23 @@ export default function QuoteActions({ q }: { q: Quote }) {
         <button type="button" className={q.status === "nueva" ? btnOutline : primary} onClick={() => void run("respond", (by) => `Respondida por ${by}`, { action: "reopen", to: prev })}>Marcar como respondida</button>
       )}
       {q.status === "respondida" && <button type="button" className={primary} onClick={() => void run("confirm", (by) => `Confirmada por ${by}`, { action: "unconfirm" })}>Confirmar cotización</button>}
+      {attentionsReady && (active ? (
+        <div className="rounded-xl border-2 border-carbon bg-white p-3">
+          <p className="text-[0.8125rem] font-bold uppercase tracking-[0.1em] text-graphite">Atención agendada</p>
+          <p className="text-lg font-extrabold leading-tight">{cap(formatDateLong(active.date))}, {active.time}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3"><AttentionChip status={active.a.status} small /><Link href="/admin/agenda" className="text-base font-bold underline decoration-orange decoration-2 underline-offset-4">Ver en agenda</Link></div>
+          <button type="button" className={btnOutline + " mt-3 !min-h-12"} onClick={() => setSched(true)}>Editar atención</button>
+        </div>
+      ) : (
+        <button type="button" className={btnOutline + " !min-h-14"} onClick={() => setSched(true)}><CalendarPlus size={22} weight="bold" aria-hidden="true" /> {last ? "Agendar nueva atención" : "Agendar atención"}</button>
+      ))}
       <div className="grid grid-cols-2 gap-3">
         <a href={toTelHref(q.customer.phone)} className={btnOutline}><Phone size={22} weight="bold" aria-hidden="true" /> Llamar</a>
         <a href={customerWhatsAppUrl(q.customer.phone, msgHello(q.customer.name))} target="_blank" rel="noopener noreferrer" className={btnOutline}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /> WhatsApp</a>
       </div>
       {q.status === "confirmada" && <button type="button" className={btnOutline} onClick={() => void run("unconfirm", () => "Confirmación quitada")}>Quitar confirmación</button>}
       {(q.status === "respondida" || q.status === "confirmada") && <button type="button" className={btnOutline} onClick={() => void run("reopen", () => "Vuelta a revisión")}>Volver a revisión</button>}
+      {attentionsReady && <ScheduleAttentionSheet open={sched} onClose={() => setSched(false)} quote={q} attention={active?.a} />}
     </div>
   );
 }

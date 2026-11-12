@@ -89,6 +89,24 @@ export type Quote = {
 
 /** Cotización que el personal registra o corrige a mano. `photos` son data URLs JPEG ya comprimidas (solo al crear). */
 export type ManualQuoteDraft = ManualQuoteInput & { photos: string[] };
+// ---------------------------------------------------------------- Agenda de Atenciones (solo Admin)
+export type AttentionStatus = "pendiente" | "confirmada" | "en_proceso" | "finalizada" | "cancelada";
+
+/** Atención programada a partir de una cotización. startAt/endAt son instantes ISO (UTC); el Admin los muestra en America/Santiago. */
+export type Attention = {
+  id: string;
+  quoteId: string;
+  startAt: string;
+  endAt: string;
+  status: AttentionStatus;
+  notes?: string;
+  assignedTo?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AttentionInput = { quoteId: string; startAt: string; endAt: string; notes?: string; assignedTo?: string | null };
+export type AttentionPatch = { startAt?: string; endAt?: string; notes?: string | null; assignedTo?: string | null };
 
 export type TimeBlock = {
   id: string;
@@ -100,7 +118,7 @@ export type TimeBlock = {
 // Horas libres por día, ya filtradas por reglas, bloqueos, reservas y anticipación mínima.
 export type Availability = Record<string, string[]>;
 
-export type ApiErrorCode = "slot_taken" | "invalid" | "unavailable" | "too_many" | "unknown";
+export type ApiErrorCode = "slot_taken" | "already_scheduled" | "conflict" | "invalid" | "unavailable" | "too_many" | "unknown";
 export class HoApiError extends Error {
   code: ApiErrorCode;
   /** Mensajes por campo cuando el servidor rechaza datos (formulario). */
@@ -159,4 +177,10 @@ export interface HoAdminApi {
   updateQuote(id: string, draft: ManualQuoteDraft): Promise<void>;
   /** Asigna (o quita con null) al responsable de un trabajo. */
   assignAppointment(id: string, memberId: string | null): Promise<void>;
+
+  // --- Agenda de Atenciones (cotización -> atención). Nunca resuelven antes de que el servidor confirme.
+  createAttention(input: AttentionInput): Promise<void>;
+  /** `expectedUpdatedAt`: si otra sesión la cambió después, falla con "conflict" en vez de pisar el cambio. */
+  updateAttention(id: string, patch: AttentionPatch, expectedUpdatedAt?: string): Promise<void>;
+  setAttentionStatus(id: string, status: AttentionStatus, expectedUpdatedAt?: string): Promise<void>;
 }

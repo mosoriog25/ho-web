@@ -4,7 +4,7 @@ import { addDays, nowInZone } from "../chile-time";
 import { newCode } from "./demo-api";
 import { readStore, tryWriteStore, updateStore, writeStore, type Store } from "./demo-store";
 import { normalizePlate } from "../validation";
-import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStepResult } from "./types";
+import { HoApiError, type Appointment, type AppointmentStatus, type Attention, type HoAdminApi, type ManualQuoteDraft, type Quote, type QuoteStepResult } from "./types";
 
 // ============================================================================
 // ADMIN EN MODO DEMO. Todo vive en este navegador; nada de esto es real.
@@ -51,6 +51,35 @@ export const demoAdminApi: HoAdminApi = {
 
   async assignAppointment(id, memberId) {
     updateStore((s) => ({ ...s, appointments: s.appointments.map((a) => (a.id === id ? { ...a, assignedTo: memberId ?? undefined } : a)) }));
+  },
+
+  async createAttention(input) {
+    const s = readStore();
+    if (s.attentions.some((a) => a.quoteId === input.quoteId && a.status !== "cancelada")) throw new HoApiError("already_scheduled", "Esta cotización ya tiene una atención vigente.");
+    const now = new Date().toISOString();
+    const a: Attention = { id: crypto.randomUUID(), quoteId: input.quoteId, startAt: input.startAt, endAt: input.endAt, status: "pendiente", notes: input.notes || undefined, assignedTo: input.assignedTo ?? undefined, createdAt: now, updatedAt: now };
+    updateStore((st) => ({ ...st, attentions: [...st.attentions, a] }));
+  },
+
+  async updateAttention(id, patch, expectedUpdatedAt) {
+    const cur = readStore().attentions.find((a) => a.id === id);
+    if (!cur) throw new HoApiError("unavailable", "No se encontró la atención.");
+    if (expectedUpdatedAt && cur.updatedAt !== expectedUpdatedAt) throw new HoApiError("conflict", "Esta atención cambió en otra sesión. Revisa los datos y vuelve a intentar.");
+    const now = new Date().toISOString();
+    updateStore((st) => ({
+      ...st,
+      attentions: st.attentions.map((a) => a.id === id ? { ...a, startAt: patch.startAt ?? a.startAt, endAt: patch.endAt ?? a.endAt, notes: patch.notes === undefined ? a.notes : patch.notes || undefined, assignedTo: patch.assignedTo === undefined ? a.assignedTo : patch.assignedTo ?? undefined, updatedAt: now } : a),
+    }));
+  },
+
+  async setAttentionStatus(id, status, expectedUpdatedAt) {
+    const s = readStore();
+    const cur = s.attentions.find((a) => a.id === id);
+    if (!cur) throw new HoApiError("unavailable", "No se encontró la atención.");
+    if (expectedUpdatedAt && cur.updatedAt !== expectedUpdatedAt) throw new HoApiError("conflict", "Esta atención cambió en otra sesión. Revisa los datos y vuelve a intentar.");
+    if (cur.status === "cancelada" && status !== "cancelada" && s.attentions.some((a) => a.quoteId === cur.quoteId && a.id !== id && a.status !== "cancelada")) throw new HoApiError("already_scheduled", "Esta cotización ya tiene otra atención vigente.");
+    const now = new Date().toISOString();
+    updateStore((st) => ({ ...st, attentions: st.attentions.map((a) => (a.id === id ? { ...a, status, updatedAt: now } : a)) }));
   },
 
   async quoteStep(id, action, opts) {
@@ -109,7 +138,7 @@ const demoQuoteFrom = (id: string, code: string, d: ManualQuoteDraft, prev?: Quo
 });
 
 export function clearDemoData() {
-  writeStore({ appointments: [], blocks: [], quotes: [] });
+  writeStore({ appointments: [], blocks: [], quotes: [], attentions: [] });
 }
 
 /** Datos de ejemplo claramente inventados, relativos a hoy, para probar el Admin. */

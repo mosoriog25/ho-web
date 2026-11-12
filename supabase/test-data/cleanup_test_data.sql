@@ -48,6 +48,11 @@ begin
   delete from vehicle_service_history where created_at < v_before;  get diagnostics n_hist  = row_count;
   delete from quote_photos            where created_at < v_before;  get diagnostics n_photo = row_count;
   delete from appointments            where created_at < v_before;  get diagnostics n_appt  = row_count;
+  -- Agenda de Atenciones (0007): su FK a quotes es RESTRICT a propósito; aquí se borran SOLO las atenciones de cotizaciones TEST
+  -- (anteriores al corte). Si 0007 no está aplicada, se omite.
+  if to_regclass('public.attentions') is not null then
+    execute 'delete from attentions where quote_id in (select id from quotes where created_at < $1)' using v_before;
+  end if;
   delete from quotes                  where created_at < v_before;  get diagnostics n_quote = row_count;
   delete from time_blocks             where created_at < v_before;  get diagnostics n_block = row_count;
   delete from vehicles                where created_at < v_before;  get diagnostics n_veh   = row_count;

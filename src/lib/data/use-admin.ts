@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { bookingRules, hoMode } from "@/config/booking";
+import { toViews } from "../attentions";
 import { buildCustomers } from "../customers";
 import { DEMO_TEAM, demoAdminApi } from "./demo-admin";
 import { emptyStore, readStore, snapshotRaw, subscribeStore } from "./demo-store";
@@ -21,14 +22,14 @@ function useDemoAdminData() {
   return useMemo(() => {
     const ready = raw !== null;
     const store = ready ? readStore() : emptyStore();
-    return { ready, error: false, expired: false, testRules: false, team: DEMO_TEAM as unknown as TeamMember[], rules: demoRules, refresh: async () => {}, ...store, customers: buildCustomers(store.appointments, store.quotes) };
+    return { ready, error: false, expired: false, testRules: false, team: DEMO_TEAM as unknown as TeamMember[], rules: demoRules, attentionsReady: true, refresh: async () => {}, ...store, attentionViews: toViews(store.attentions, store.quotes), customers: buildCustomers(store.appointments, store.quotes) };
   }, [raw]);
 }
 
 function useLiveAdminData() {
   const s = useSyncExternalStore(subscribeAdmin, getAdminState, () => SERVER_STATE);
   return useMemo(() => {
-    const store = s.data ?? { ...emptyStore(), rules: demoRules, testRules: false, team: [] as TeamMember[] };
+    const store = s.data ?? { ...emptyStore(), rules: demoRules, testRules: false, team: [] as TeamMember[], attentionsReady: true };
     return {
       ready: s.ready,
       error: s.error,
@@ -40,6 +41,9 @@ function useLiveAdminData() {
       appointments: store.appointments,
       blocks: store.blocks,
       quotes: store.quotes,
+      attentions: store.attentions,
+      attentionsReady: store.attentionsReady,
+      attentionViews: toViews(store.attentions, store.quotes),
       customers: buildCustomers(store.appointments, store.quotes),
     };
   }, [s]);

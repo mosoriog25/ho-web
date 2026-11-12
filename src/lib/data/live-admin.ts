@@ -9,7 +9,7 @@ import type { QuoteSource } from "../manual-quote";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import type { Store } from "./demo-store";
 import { dataUrlToBlob, putPhoto } from "./live-api";
-import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, type Quote, type QuoteStatus, type QuoteStepResult, type TeamMember, type TimeBlock } from "./types";
+import { HoApiError, type Appointment, type AppointmentStatus, type Attention, type AttentionStatus, type HoAdminApi, type Quote, type QuoteStatus, type QuoteStepResult, type TeamMember, type TimeBlock } from "./types";
 
 // ============================================================================
 // ADMIN LIVE. Todo se hace en el NAVEGADOR con la sesión del personal (clave anon + JWT del usuario): quien manda es RLS
@@ -18,7 +18,8 @@ import { HoApiError, type Appointment, type AppointmentStatus, type HoAdminApi, 
 // ============================================================================
 
 export type AdminRules = Pick<BookingRules, "slotMinutes" | "capacityPerSlot" | "minAdvanceHours" | "horizonDays" | "weekly">;
-export type AdminSnapshot = Store & { rules: AdminRules; testRules: boolean; team: TeamMember[] };
+/** `attentionsReady=false`: la migración 0007 aún no se ejecutó en Supabase (la agenda de atenciones avisa, el resto sigue igual). */
+export type AdminSnapshot = Store & { rules: AdminRules; testRules: boolean; team: TeamMember[]; attentionsReady: boolean };
 
 const hm = (t: string) => t.slice(0, 5); // "09:00:00" -> "09:00"
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -50,6 +51,13 @@ type QuoteRow = {
   source?: QuoteSource; created_by?: string | null; assigned_to?: string | null; internal_note?: string | null; estimated_amount?: number | null; vehicle_year?: number | null;
   responded_by_name?: string | null; responded_at?: string | null; confirmed_by_name?: string | null; confirmed_at?: string | null;
 };
+
+type AttentionRow = { id: string; quote_id: string; start_at: string; end_at: string; status: AttentionStatus; notes: string | null; assigned_to: string | null; created_at: string; updated_at: string };
+const ATTENTION_SELECT = "id, quote_id, start_at, end_at, status, notes, assigned_to, created_at, updated_at";
+
+export function mapAttention(r: AttentionRow): Attention {
+  return { id: r.id, quoteId: r.quote_id, startAt: r.start_at, endAt: r.end_at, status: r.status, notes: r.notes ?? undefined, assignedTo: r.assigned_to ?? undefined, createdAt: r.created_at, updatedAt: r.updated_at };
+}
 
 export function mapAppointment(r: ApptRow): Appointment {
   const c = one(r.customer);
@@ -133,14 +141,18 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
   const today = nowInZone(bookingRules.timezone).date;
   const apptQuery = (cols: string) => db.from("appointments").select(cols).order("slot_date", { ascending: false }).order("slot_time", { ascending: false }).limit(1000);
   const quoteQuery = (cols: string) => db.from("quotes").select(cols).order("created_at", { ascending: false }).limit(500);
-  const [apptsFirst, blocks, quotesFirst, rulesQ, settingsQ, teamQ] = await Promise.all([
+  const [apptsFirst, blocks, quotesFirst, rulesQ, settingsQ, teamQ, attQ] = await Promise.all([
     apptQuery(APPT_SELECT),
     db.from("time_blocks").select("id, slot_date, slot_time, reason").gte("slot_date", addDays(today, -30)),
     quoteQuery(QUOTE_SELECT),
     db.from("availability_rules").select("weekday, open_time, close_time, slot_minutes, capacity"),
     db.from("settings").select("key, value").in("key", ["min_advance_hours", "horizon_days", "availability_status"]),
     db.from("staff").select("user_id, display_name").order("display_name"),
+    db.from("attentions").select(ATTENTION_SELECT).order("start_at", { ascending: true }).limit(5000),
   ]);
+  // 42P01 / PGRST205 = tabla inexistente (migración 0007 pendiente): el resto del Admin sigue funcionando.
+  const attMissing = !!attQ.error && (attQ.error.code === "42P01" || attQ.error.code === "PGRST205");
+  if (attQ.error && !attMissing) throw attQ.error;
   // 42703 = columna inexistente (migración 0006 pendiente): se relee sin responsable.
   const appts = apptsFirst.error?.code === "42703" ? await apptQuery(APPT_SELECT_BASE) : apptsFirst;
   // 42703 = columna inexistente: migraciones 0009 y/o 0008 pendientes; se relee con menos columnas.
@@ -173,6 +185,8 @@ export async function fetchAdminSnapshot(db: SupabaseClient): Promise<AdminSnaps
     quotes: quoteRows.map((q) => mapQuote(q, urls)),
     rules,
     team,
+    attentions: attMissing ? [] : ((attQ.data ?? []) as unknown as AttentionRow[]).map(mapAttention),
+    attentionsReady: !attMissing,
     testRules: rows.length > 0 && status?.confirmed_by_business !== true,
   };
 }
@@ -236,6 +250,7 @@ const SAVE_ERROR = "No se pudo guardar. Revisa tu conexión e intenta de nuevo."
 
 function toApiError(e: { code?: string; message?: string }): HoApiError {
   const m = e.message ?? "";
+  if (e.code === "23505" && m.includes("attentions_one_active_per_quote")) return new HoApiError("already_scheduled", "Esta cotización ya tiene una atención vigente.");
   if ((e.code === "23505" && m.includes("appointments_one_active_per_slot")) || (e.code === "P0001" && m.includes("Hora bloqueada"))) {
     return new HoApiError("slot_taken", "Esa hora no está libre.");
   }
@@ -292,6 +307,27 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
     await after();
   }
 
+  /** Cambia una atención solo si nadie la modificó antes (updated_at): si otra sesión se adelantó, avisa en vez de pisar. */
+  async function writeAttention(id: string, row: Record<string, unknown>, expectedUpdatedAt?: string) {
+    let q = db().from("attentions").update(row).eq("id", id);
+    if (expectedUpdatedAt) q = q.eq("updated_at", expectedUpdatedAt);
+    let res;
+    try {
+      res = await q.select("id");
+    } catch {
+      throw new HoApiError("unavailable", SAVE_ERROR);
+    }
+    if (res.error) {
+      if (isAuthExpired(res.error)) void refreshAdminData();
+      throw toApiError(res.error);
+    }
+    if ((res.data ?? []).length === 0) {
+      void after().catch(() => {});
+      throw new HoApiError("conflict", "Esta atención cambió en otra sesión. Revisa los datos y vuelve a intentar.");
+    }
+    await after();
+  }
+
   return {
     async setAppointmentStatus(id, status) {
       await write(db().from("appointments").update({ status }).eq("id", id).select("id"));
@@ -335,6 +371,30 @@ export function createLiveAdminApi({ db, snapshot, after }: LiveAdminDeps): HoAd
 
     async assignAppointment(id, memberId) {
       await write(db().from("appointments").update({ assigned_to: memberId }).eq("id", id).select("id"));
+    },
+
+    async createAttention(input) {
+      const client = db();
+      const { data } = await client.auth.getSession();
+      await write(
+        client.from("attentions").insert({
+          quote_id: input.quoteId, start_at: input.startAt, end_at: input.endAt,
+          notes: input.notes ? input.notes.slice(0, 2000) : null, assigned_to: input.assignedTo ?? null, created_by: data.session?.user.id ?? null,
+        }).select("id"),
+      );
+    },
+
+    async updateAttention(id, patch, expectedUpdatedAt) {
+      const row: Record<string, unknown> = {};
+      if (patch.startAt !== undefined) row.start_at = patch.startAt;
+      if (patch.endAt !== undefined) row.end_at = patch.endAt;
+      if (patch.notes !== undefined) row.notes = patch.notes ? patch.notes.slice(0, 2000) : null;
+      if (patch.assignedTo !== undefined) row.assigned_to = patch.assignedTo;
+      await writeAttention(id, row, expectedUpdatedAt);
+    },
+
+    async setAttentionStatus(id, status, expectedUpdatedAt) {
+      await writeAttention(id, { status }, expectedUpdatedAt);
     },
 
     // La persona sale de la sesión dentro de la función SQL (RLS + is_staff()); el navegador no puede elegirla ni pisar a otra acción.

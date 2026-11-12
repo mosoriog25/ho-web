@@ -125,7 +125,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <p role="note" className="border-b border-mist bg-mist/60 px-4 py-1.5 text-center text-[0.75rem] font-bold uppercase tracking-[0.08em] text-graphite">Modo demo · datos de prueba en este navegador</p>
         )}
 
-        <main id="contenido-admin" tabIndex={-1} className="mx-auto w-full max-w-2xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
+        <main id="contenido-admin" tabIndex={-1} className={`mx-auto w-full ${path.startsWith("/admin/agenda") ? "max-w-6xl" : "max-w-2xl"} px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10`}>{children}</main>
 
         {/* ------------- navegación inferior (móvil) */}
         <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-mist bg-white lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
