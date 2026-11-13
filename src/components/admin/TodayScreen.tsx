@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarBlank, CheckCircle, ClipboardText, WhatsappLogo } from "@phosphor-icons/react";
+import { ArrowRight, CalendarBlank, CheckCircle, ClipboardText, FilePdf, WhatsappLogo } from "@phosphor-icons/react";
 import { useAdmin } from "./AdminProvider";
 import { EmptyState, JobCard, LoadingState, PageHeader, SectionTitle, btnOutline, btnPrimary, card } from "./ui";
 import MyTasksCard from "./MyTasksCard";
@@ -55,6 +55,12 @@ export default function TodayScreen() {
   return (
     <div className="flex flex-col gap-7">
       <PageHeader kicker={greeting(now.time)} title={user} sub={cap(formatDateLong(now.date))} />
+
+      <Link href="/admin/presupuesto" className={`press flex min-h-16 items-center gap-4 px-4 hover:bg-warm ${card}`}>
+        <FilePdf size={28} weight="fill" aria-hidden="true" />
+        <span className="flex-1"><span className="block text-lg font-extrabold">Crear presupuesto PDF</span><span className="block text-base text-graphite">Sin crear cotización</span></span>
+        <ArrowRight size={22} weight="bold" aria-hidden="true" />
+      </Link>
 
       {!ready && <LoadingState className="h-[26rem]" />}
 

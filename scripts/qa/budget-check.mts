@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
-import { BUDGET_SERVICES, budgetTotal, parseBudget } from "../../src/lib/budget.ts";
+import { BUDGET_SERVICES, budgetTotal, parseBudget, parseDirectBudget } from "../../src/lib/budget.ts";
 import { makeBudgetPdf } from "../../src/lib/server/budget-pdf.ts";
 const id=crypto.randomUUID();
 const items=[{description:"Correa distribución",quantity:1,unitPrice:118000},{description:"Discos delanteros",quantity:2,unitPrice:40000},{description:"Pastillas delanteras",quantity:2,unitPrice:23500},{description:"Cables de bujía",quantity:4,unitPrice:10000},{description:"Correa de accesorio",quantity:1,unitPrice:14000},{description:"Mano de obra",quantity:1,unitPrice:150000}];
@@ -15,4 +15,11 @@ const base={id,service_name:"Mecánica y mantención",items,total:449000,created
 const pdf=await makeBudgetPdf(base);assert.equal((await PDFDocument.load(pdf)).getPageCount(),1);await writeFile("/private/tmp/ho-budget-example.pdf",pdf);
 const longItems=Array.from({length:30},(_,i)=>({description:`Trabajo adicional ${i+1}: revisión de componentes y reparación con terminaciones detalladas para el vehículo.`,quantity:1,unitPrice:1000}));
 const long=await makeBudgetPdf({...base,items:longItems,total:30000,customer_name:"Cliente con nombre extenso para comprobar el ajuste de líneas",vehicle:"Vehículo con modelo extendido",created_by_name:"Cristóbal Hofer"});assert.ok((await PDFDocument.load(long)).getPageCount()>1);await writeFile("/private/tmp/ho-budget-long.pdf",long);
+const direct=parseDirectBudget({serviceId:"mantencion",items,customerName:"  Ana  ",vehicle:"",reference:""});
+assert.ok(direct&&direct.customerName==="Ana"&&budgetTotal(direct.items)===449000);
+assert.equal(parseDirectBudget({serviceId:"mantencion",items,customerName:"A",vehicle:"",reference:""}),null);
+assert.equal(parseDirectBudget({serviceId:"nope",items,customerName:"Ana"}),null);
+assert.equal(parseDirectBudget({serviceId:"mantencion",items:[],customerName:"Ana"}),null);
+assert.equal(parseDirectBudget({serviceId:"mantencion",items,customerName:"Ana",reference:"x".repeat(31)}),null);
+const dpdf=await makeBudgetPdf({...base,id:crypto.randomUUID(),quote_code:"",customer_name:"Ana",vehicle:""});assert.equal((await PDFDocument.load(dpdf)).getPageCount(),1);await writeFile("/private/tmp/ho-budget-direct.pdf",dpdf);
 console.log("OK: selección de servicios, validación, cantidad por precio, ejemplo $449.000 y PDF multipágina.");
