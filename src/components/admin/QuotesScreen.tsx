@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, Plus } from "@phosphor-icons/react";
+import { Camera, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import QuoteActions from "./QuoteActions";
 import { EmptyState, LoadingState, PageHeader, PlateChip, QuoteChip, TrackingLines, btnPrimary, cleanName } from "./ui";
 import { QuotesNav } from "./QuotesNav";
@@ -22,22 +22,32 @@ const emptyText: Record<QuoteStatus, string> = {
 export default function QuotesScreen() {
   const data = useAdminData();
   const [tab, setTab] = useState<QuoteStatus>("nueva");
+  const [query, setQuery] = useState("");
   if (!data.ready) return <LoadingState />;
 
   const by = (s: QuoteStatus) => data.quotes.filter((q) => q.status === s).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const list = by(tab);
+  const term = query.trim().toLowerCase();
+  const hay = (q: Quote) => [q.customer.name, q.customer.phone, q.code, q.vehicle?.plate, q.vehicle?.brand, q.vehicle?.model, serviceTitle(q.serviceId)].filter(Boolean).join(" ").toLowerCase();
+  // Con texto en la búsqueda se mira en todas las cotizaciones, sin importar la pestaña.
+  const list = term ? data.quotes.filter((q) => hay(q).includes(term)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : by(tab);
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Cotizaciones" />
+      <PageHeader title="Cotizaciones">
+        <Link href="/admin/cotizaciones/nueva" className={`${btnPrimary} !min-h-12 !w-auto !px-4 !text-base`}><Plus size={20} weight="bold" aria-hidden="true" /> Agregar</Link>
+      </PageHeader>
       <QuotesNav current="lista" />
-      <Link href="/admin/cotizaciones/nueva" className={`${btnPrimary} !min-h-14 !text-base`}><Plus size={22} weight="bold" aria-hidden="true" /> Agregar cotización</Link>
-      <div role="tablist" aria-label="Estado de las cotizaciones" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <label className="relative block">
+        <span className="sr-only">Buscar cotizaciones</span>
+        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-graphite" />
+        <input type="search" enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, patente o código" className="block min-h-12 w-full rounded-lg border-2 border-steel bg-white pl-11 pr-4 text-base text-carbon placeholder:text-graphite/70 focus:border-carbon" />
+      </label>
+      <div role="tablist" aria-label="Estado de las cotizaciones" className={`grid grid-cols-4 gap-1.5 ${term ? "opacity-50" : ""}`}>
         {tabs.map((t) => {
           const n = by(t).length;
           const on = tab === t;
           return (
-            <button key={t} type="button" role="tab" aria-selected={on} onClick={() => setTab(t)} className={`press flex min-h-16 flex-col items-center justify-center rounded-lg border-2 px-1 text-[0.9375rem] font-bold ${on ? "border-carbon bg-carbon text-white" : "border-steel bg-white text-carbon"}`}>
+            <button key={t} type="button" role="tab" aria-selected={on} onClick={() => setTab(t)} className={`press flex min-h-16 flex-col items-center justify-center rounded-lg border-2 px-0.5 text-[0.75rem] font-bold leading-tight sm:text-[0.9375rem] ${on ? "border-carbon bg-carbon text-white" : "border-steel bg-white text-carbon"}`}>
               {tabText[t]}
               <span className={`mt-0.5 grid min-w-6 place-items-center rounded-full px-1.5 text-sm font-extrabold ${t === "nueva" && n > 0 ? "bg-orange text-carbon" : on ? "text-white" : "text-graphite"}`}>{n}</span>
             </button>
@@ -46,7 +56,7 @@ export default function QuotesScreen() {
       </div>
 
       {list.length === 0 ? (
-        <EmptyState title={emptyText[tab]} text={tab === "nueva" ? "Cuando un cliente pida una cotización, aparecerá aquí. Si te escribió por WhatsApp o te llamó, usa «Agregar cotización»." : undefined} />
+        <EmptyState title={term ? "Ninguna cotización coincide" : emptyText[tab]} text={!term && tab === "nueva" ? "Cuando un cliente pida una cotización, aparecerá aquí. Si te escribió por WhatsApp o te llamó, usa «Agregar cotización»." : undefined} />
       ) : (
         <ul className="flex flex-col gap-4" role="tabpanel">
           {list.map((q) => <QuoteCard key={q.id} q={q} />)}

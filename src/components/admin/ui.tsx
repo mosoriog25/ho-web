@@ -98,7 +98,7 @@ export function PageHeader({ title, kicker, sub, children }: { title: string; ki
 export function SectionTitle({ id, children, count, attention, right }: { id?: string; children: React.ReactNode; count?: number; attention?: boolean; right?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 id={id} className="flex items-center gap-2.5 font-display text-xl font-extrabold uppercase tracking-[0.02em]">
+      <h2 id={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 font-display text-xl font-extrabold uppercase tracking-[0.02em]">
         {attention && <span aria-hidden="true" className="size-2.5 rounded-full bg-orange" />}
         {children}
         {count !== undefined && <span className="rounded-full bg-carbon px-2.5 py-0.5 text-sm font-bold text-white">{count}</span>}

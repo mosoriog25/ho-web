@@ -24,7 +24,7 @@ export default function UpcomingAttentions() {
 
   return (
     <section aria-labelledby="proximas" className="admin-in flex flex-col gap-3">
-      <SectionTitle id="proximas" count={list.length} right={<Link href="/admin/agenda" className="press inline-flex min-h-12 items-center gap-1.5 text-base font-bold underline decoration-orange decoration-2 underline-offset-4">Ver agenda <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>}>Próximas atenciones</SectionTitle>
+      <SectionTitle id="proximas" count={list.length} right={<Link href="/admin/agenda" className="press inline-flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-bold underline decoration-orange decoration-2 underline-offset-4">Ver agenda <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>}>Próximas atenciones</SectionTitle>
       {list.length === 0 ? (
         <p className="rounded-xl border-2 border-dashed border-steel/60 bg-white/60 px-5 py-5 text-base text-graphite">No hay atenciones próximas. Agéndalas desde una cotización.</p>
       ) : (

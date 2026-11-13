@@ -22,7 +22,7 @@ function Stat({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
   return (
     <div className={`min-w-0 rounded-xl px-3 py-3 ${hot && n > 0 ? "bg-orange text-carbon" : "border border-mist bg-white"}`}>
       <p className="font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em]">{n}</p>
-      <p className="mt-1.5 text-[0.75rem] font-bold uppercase leading-tight tracking-[0.03em] [overflow-wrap:anywhere] min-[400px]:text-[0.8125rem] min-[400px]:tracking-[0.05em]">{label}</p>
+      <p className="mt-1.5 text-[0.75rem] font-bold uppercase leading-tight tracking-[0.03em] min-[400px]:text-[0.8125rem] min-[400px]:tracking-[0.05em]">{label}</p>
     </div>
   );
 }
@@ -53,21 +53,15 @@ export default function TodayScreen() {
   const shortDate = (d: string) => (d === now.date ? undefined : d === tomorrow ? "Mañana" : (() => { const f = formatDayShort(d); return `${f.weekday} ${f.day}`; })());
 
   return (
-    <div className="flex flex-col gap-7">
-      <PageHeader kicker={greeting(now.time)} title={user} sub={cap(formatDateLong(now.date))} />
-
-      <Link href="/admin/presupuesto" className={`press flex min-h-16 items-center gap-4 px-4 hover:bg-warm ${card}`}>
-        <FilePdf size={28} weight="fill" aria-hidden="true" />
-        <span className="flex-1"><span className="block text-lg font-extrabold">Crear presupuesto PDF</span><span className="block text-base text-graphite">Sin crear cotización</span></span>
-        <ArrowRight size={22} weight="bold" aria-hidden="true" />
-      </Link>
+    <div className="flex flex-col gap-6">
+      <PageHeader kicker={`${greeting(now.time)} · ${cap(formatDateLong(now.date))}`} title={user} />
 
       {!ready && <LoadingState className="h-[26rem]" />}
 
       {ready && (
         <div className="admin-in grid grid-cols-3 gap-2.5" role="group" aria-label="Resumen del día">
           <Stat n={pending.length} label="Por confirmar" hot />
-          <Stat n={confirmedToday} label="Confirmadas hoy" />
+          <Stat n={confirmedToday} label="Para hoy" />
           <Stat n={inShop} label="En taller" />
         </div>
       )}
@@ -75,6 +69,13 @@ export default function TodayScreen() {
       {ready && !hasAnything && (
         <EmptyState title="Todo tranquilo" text="Cuando alguien pida una hora o una cotización, lo verás aquí. Para probar el Admin, toca tu nombre arriba a la derecha y carga ejemplos." />
       )}
+
+      {/* acción rápida */}
+      <Link href="/admin/presupuesto" className="press on-dark flex min-h-16 items-center gap-4 rounded-xl bg-carbon px-4 text-white hover:bg-graphite">
+        <FilePdf size={28} weight="fill" aria-hidden="true" className="shrink-0 text-orange" />
+        <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold leading-tight">Crear presupuesto PDF</span><span className="block text-base text-white/70">Sin crear cotización</span></span>
+        <ArrowRight size={22} weight="bold" aria-hidden="true" />
+      </Link>
 
       {/* ------------------------------------------------ por confirmar: lo primero que hay que resolver */}
       {ready && pending.length > 0 && (
@@ -102,7 +103,7 @@ export default function TodayScreen() {
       {/* ------------------------------------------------ agenda de hoy */}
       {ready && (
         <section aria-labelledby="hoy" className="admin-in flex flex-col gap-3">
-          <SectionTitle id="hoy" count={today.length} right={<Link href="/admin/agenda" className="press inline-flex min-h-12 items-center gap-1.5 text-base font-bold underline decoration-orange decoration-2 underline-offset-4">Ver agenda <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>}>Hoy</SectionTitle>
+          <SectionTitle id="hoy" count={today.length} right={<Link href="/admin/agenda" className="press inline-flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-bold underline decoration-orange decoration-2 underline-offset-4">Ver agenda <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>}>Hoy</SectionTitle>
           {today.length === 0 ? (
             <EmptyState title="Hoy no hay autos agendados" text="Si alguien pide hora para hoy y la confirmas, aparecerá aquí." />
           ) : (

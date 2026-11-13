@@ -39,14 +39,14 @@ function rangeLabel(view: View, date: string): string {
   return fa.month === fb.month ? `${fa.day} – ${fb.day} ${fb.month}` : `${fa.day} ${fa.month} – ${fb.day} ${fb.month}`;
 }
 
-function Stat({ n, label, tone }: { n: number; label: string; tone?: AttentionStatus }) {
+function Stat({ n, label, short, tone }: { n: number; label: string; short?: string; tone?: AttentionStatus }) {
   return (
-    <div className="rounded-xl border border-mist bg-white px-3 py-3">
-      <p className="flex items-center gap-2 font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em]">
+    <div className="min-w-0 rounded-xl border border-mist bg-white px-2 py-2.5 sm:px-3 sm:py-3">
+      <p className="flex items-center gap-1.5 font-display text-[1.5rem] sm:gap-2 sm:text-[2rem] font-extrabold leading-none tracking-[-0.03em]">
         {tone && <span aria-hidden="true" className={`size-2.5 rounded-full ${attentionTone[tone].dot}`} />}
         {n}
       </p>
-      <p className="mt-1.5 text-[0.8125rem] font-bold uppercase leading-tight tracking-[0.05em] text-graphite">{label}</p>
+      <p className="mt-1 truncate text-[0.6875rem] font-bold uppercase leading-tight tracking-[0.03em] text-graphite sm:mt-1.5 sm:text-[0.8125rem] sm:tracking-[0.05em]">{short ? <><span className="sm:hidden">{short}</span><span className="max-sm:hidden">{label}</span></> : label}</p>
     </div>
   );
 }
@@ -228,6 +228,26 @@ function DayView({ date, items, onSelect, onSelectTask }: { date: string; items:
   );
 }
 
+/** Tira de la semana (solo celular): toca un día para verlo; el punto marca que tiene algo agendado. */
+function DayStrip({ date, today, items, onPick }: { date: string; today: string; items: CalItem[]; onPick: (d: string) => void }) {
+  return (
+    <div role="group" aria-label="Días de la semana" className="grid grid-cols-7 gap-1 md:hidden">
+      {weekDays(date).map((d) => {
+        const n = items.filter((i) => i.date === d).length;
+        const on = d === date;
+        const w = formatDayShort(d);
+        return (
+          <button key={d} type="button" aria-pressed={on} aria-label={`${cap(formatDateLong(d))}${n ? `, ${n} ${n === 1 ? "elemento" : "elementos"}` : ""}`} onClick={() => onPick(d)} className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 ${on ? "border-carbon bg-carbon text-white" : "border-transparent bg-white"}`}>
+            <span className={`text-[0.6875rem] font-bold uppercase ${on ? "text-white/80" : "text-graphite"}`}>{w.weekday.slice(0, 3)}</span>
+            <span className={`grid size-7 place-items-center rounded-full font-display text-base font-extrabold ${d === today && !on ? "bg-orange text-carbon" : ""}`}>{w.day}</span>
+            <span aria-hidden="true" className={`size-1.5 rounded-full ${n ? (on ? "bg-orange" : "bg-carbon") : "bg-transparent"}`} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AttentionsCalendar() {
   const data = useAdminData();
   const wide = useWide();
@@ -269,11 +289,11 @@ export default function AttentionsCalendar() {
   return (
     <div className="flex flex-col gap-5">
       {/* ------------------------------------------------ indicadores (datos reales) */}
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4" role="group" aria-label="Resumen de la agenda">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5" role="group" aria-label="Resumen de la agenda">
         <Stat n={stats.today} label="Hoy" />
-        <Stat n={stats.pendiente} label="Pendientes" tone="pendiente" />
-        <Stat n={stats.confirmada} label="Confirmadas" tone="confirmada" />
-        <Stat n={stats.en_proceso} label="En proceso" tone="en_proceso" />
+        <Stat n={stats.pendiente} label="Pendientes" short="Pend." tone="pendiente" />
+        <Stat n={stats.confirmada} label="Confirmadas" short="Conf." tone="confirmada" />
+        <Stat n={stats.en_proceso} label="En proceso" short="Proceso" tone="en_proceso" />
       </div>
 
       {/* ------------------------------------------------ navegación y vistas */}
@@ -290,6 +310,8 @@ export default function AttentionsCalendar() {
           ))}
         </div>
       </div>
+
+      {view === "day" && <DayStrip date={date} today={today} items={items} onPick={setDate} />}
 
       {/* ------------------------------------------------ búsqueda y filtro por estado */}
       <div className="flex flex-col gap-3">
