@@ -137,6 +137,10 @@ body:has(.admin-root) { background: var(--color-warm); color: var(--color-carbon
 @keyframes admin-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .admin-in { animation: admin-in .22s cubic-bezier(.23,1,.32,1) both; }
 @media (prefers-reduced-motion: reduce) { .admin-in { animation: none; } }
+/* Hojas modales en móvil: suben desde abajo y nunca superan el alto visible */
+@keyframes admin-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 639px) { .admin-sheet[open] { animation: admin-sheet-up .26s cubic-bezier(.23,1,.32,1) both; } }
+@media (prefers-reduced-motion: reduce) { .admin-sheet[open] { animation: none; } }
 
 
 /* ======================== H&O Motors: web pública ======================== */

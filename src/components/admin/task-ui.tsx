@@ -31,7 +31,7 @@ const statusStyle: Record<TaskStatus, string> = {
 export function TaskStatusChip({ status, small }: { status: TaskStatus; small?: boolean }) {
   const Icon = statusIcon[status];
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 font-bold uppercase tracking-[0.05em] ${small ? "px-2 py-px text-[0.6875rem]" : "px-3 py-1 text-[0.8125rem]"} ${statusStyle[status]}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 font-bold uppercase tracking-[0.05em] ${small ? "px-2 py-px text-[0.75rem]" : "px-3 py-1 text-[0.8125rem]"} ${statusStyle[status]}`}>
       <Icon size={small ? 12 : 16} weight="bold" aria-hidden="true" /> {taskStatusLabel[status]}
     </span>
   );
@@ -45,7 +45,7 @@ const prioStyle: Record<TaskPriority, string> = {
 };
 export function PriorityChip({ priority, small }: { priority: TaskPriority; small?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 font-bold ${small ? "px-2 py-px text-[0.6875rem]" : "px-3 py-1 text-[0.8125rem]"} ${prioStyle[priority]}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 font-bold ${small ? "px-2 py-px text-[0.75rem]" : "px-3 py-1 text-[0.8125rem]"} ${prioStyle[priority]}`}>
       <Flag size={small ? 12 : 14} weight={priority === "urgente" || priority === "alta" ? "fill" : "bold"} aria-hidden="true" /> {priorityLabel[priority]}
     </span>
   );
@@ -105,10 +105,10 @@ export function TaskCard({ t, onOpen, compactActions }: { t: Task; onOpen: (id: 
       {!compactActions && (
         <div className="flex items-center gap-2 border-t border-mist px-3 py-2">
           <label className="sr-only" htmlFor={`st-${t.id}`}>Estado de la tarea</label>
-          <select id={`st-${t.id}`} value={t.status} onChange={(e) => void setStatus(t, e.target.value as TaskStatus)} className="min-h-11 flex-1 rounded-lg border-2 border-steel bg-white px-3 text-base font-bold text-carbon">
+          <select id={`st-${t.id}`} value={t.status} onChange={(e) => void setStatus(t, e.target.value as TaskStatus)} className="min-h-12 flex-1 rounded-lg border-2 border-steel bg-white px-3 text-base font-bold text-carbon">
             {TASK_STATUSES.map((s) => <option key={s} value={s}>{taskStatusLabel[s]}</option>)}
           </select>
-          {!closed && <button type="button" onClick={() => void setStatus(t, "completada")} className="press inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-carbon px-3 text-base font-bold hover:bg-carbon hover:text-white"><CheckCircle size={20} weight="bold" aria-hidden="true" /> Completar</button>}
+          {!closed && <button type="button" onClick={() => void setStatus(t, "completada")} className="press inline-flex min-h-12 items-center gap-1.5 rounded-lg border-2 border-carbon px-3 text-base font-bold hover:bg-carbon hover:text-white"><CheckCircle size={20} weight="bold" aria-hidden="true" /> Completar</button>}
         </div>
       )}
     </div>

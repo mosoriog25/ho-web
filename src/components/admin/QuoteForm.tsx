@@ -189,7 +189,7 @@ function QuoteFormBody({ initial, quote }: { initial: Draft; quote?: Quote }) {
         {!editing && sameCustomer && sameCustomer.name.trim().toLowerCase() !== d.name.trim().toLowerCase() && (
           <p role="status" className="rounded-lg bg-warm p-3 text-base">
             Ese teléfono ya es de <strong>{sameCustomer.name}</strong>. La cotización se guardará en su ficha.{" "}
-            <button type="button" onClick={() => pick(sameCustomer)} className="press min-h-10 font-bold underline decoration-orange decoration-2 underline-offset-4">Usar sus datos</button>
+            <button type="button" onClick={() => pick(sameCustomer)} className="press min-h-12 font-bold underline decoration-orange decoration-2 underline-offset-4">Usar sus datos</button>
           </p>
         )}
         <Field id="mq-email" label="Correo" optional error={err("email")}>

@@ -20,9 +20,9 @@ const greeting = (time: string) => { const h = Number(time.slice(0, 2)); return 
 /** Un número grande con su etiqueta. */
 function Stat({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
   return (
-    <div className={`rounded-xl px-3 py-3 ${hot && n > 0 ? "bg-orange text-carbon" : "border border-mist bg-white"}`}>
+    <div className={`min-w-0 rounded-xl px-3 py-3 ${hot && n > 0 ? "bg-orange text-carbon" : "border border-mist bg-white"}`}>
       <p className="font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em]">{n}</p>
-      <p className="mt-1.5 text-[0.8125rem] font-bold uppercase leading-tight tracking-[0.05em]">{label}</p>
+      <p className="mt-1.5 text-[0.75rem] font-bold uppercase leading-tight tracking-[0.03em] [overflow-wrap:anywhere] min-[400px]:text-[0.8125rem] min-[400px]:tracking-[0.05em]">{label}</p>
     </div>
   );
 }

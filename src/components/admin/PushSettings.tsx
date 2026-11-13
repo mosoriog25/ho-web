@@ -81,11 +81,11 @@ export function PushBanner({ onHelp }: { onHelp: () => void }) {
             else if (r.reason === "denied") onHelp();
             else if (r.reason !== "dismissed") toast("No pudimos activar las notificaciones. Inténtalo en Opciones.");
           }}
-          className="press min-h-10 px-2 font-extrabold underline decoration-orange decoration-2 underline-offset-4"
+          className="press min-h-12 px-2 font-extrabold underline decoration-orange decoration-2 underline-offset-4"
         >
           {needsInstall ? "Cómo activarlas" : "Activar notificaciones"}
         </button>
-        <button type="button" onClick={dismiss} className="press min-h-10 px-2 font-semibold text-graphite">Ahora no</button>
+        <button type="button" onClick={dismiss} className="press min-h-12 px-2 font-semibold text-graphite">Ahora no</button>
       </span>
     </div>
   );

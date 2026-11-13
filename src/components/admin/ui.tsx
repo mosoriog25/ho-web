@@ -182,7 +182,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
-      className="admin-root m-auto max-h-[92dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl bg-white p-0 text-carbon shadow-2xl shadow-black/30 backdrop:bg-carbon/60 max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      className="admin-root admin-sheet m-auto max-h-[92dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl bg-white p-0 text-carbon shadow-2xl shadow-black/30 backdrop:bg-carbon/60 max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
     >
       {open && (
         <div
@@ -193,6 +193,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             if (t.matches("input, textarea, select")) window.setTimeout(() => t.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
           }}
         >
+          <span aria-hidden="true" className="mx-auto -mt-2 mb-3 block h-1.5 w-10 rounded-full bg-mist sm:hidden" />
           <div className="flex items-start justify-between gap-4">
             <h2 className="font-display text-2xl font-extrabold leading-tight">{title}</h2>
             <button type="button" onClick={onClose} aria-label="Cerrar" className="press -mr-2 -mt-2 inline-flex size-12 shrink-0 items-center justify-center rounded-lg text-graphite hover:text-carbon"><X size={24} /></button>

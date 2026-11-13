@@ -286,7 +286,7 @@ export default function AttentionsCalendar() {
         <h2 aria-live="polite" className="order-last w-full min-w-0 font-display text-xl font-extrabold leading-tight md:order-none md:w-auto md:flex-1 md:text-2xl">{rangeLabel(view, date)}</h2>
         <div role="group" aria-label="Vista" className="flex rounded-lg border-2 border-steel bg-white p-0.5">
           {views.map(([v, label]) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setOverride(v)} className={`press min-h-11 rounded-md px-4 text-base font-bold ${view === v ? "bg-carbon text-white" : "text-carbon"}`}>{label}</button>
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setOverride(v)} className={`press min-h-12 rounded-md px-4 lg:min-h-11 text-base font-bold ${view === v ? "bg-carbon text-white" : "text-carbon"}`}>{label}</button>
           ))}
         </div>
       </div>
@@ -299,13 +299,13 @@ export default function AttentionsCalendar() {
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente, patente o vehículo" className="block min-h-12 w-full rounded-lg border-2 border-steel bg-white pl-11 pr-4 text-base text-carbon placeholder:text-graphite/70 focus:border-carbon" />
         </label>
         <div role="group" aria-label="Filtrar por estado" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)} className={`press min-h-10 shrink-0 rounded-full border-2 px-4 text-sm font-bold ${filter === null ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>Todas</button>
+          <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)} className={`press min-h-12 shrink-0 lg:min-h-10 rounded-full border-2 px-4 text-sm font-bold ${filter === null ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>Todas</button>
           {ATTENTION_STATUSES.map((s) => (
-            <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? null : s)} className={`press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-bold ${filter === s ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>
+            <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? null : s)} className={`press inline-flex min-h-12 shrink-0 lg:min-h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-bold ${filter === s ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>
               <span aria-hidden="true" className={`size-2.5 rounded-full ${attentionTone[s].dot}`} /> {attentionLabel[s]} <span className="opacity-70">{counts(s)}</span>
             </button>
           ))}
-          {data.tasksReady && <button type="button" aria-pressed={showTasks} onClick={() => setShowTasks(!showTasks)} className={`press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-dashed px-3.5 text-sm font-bold ${showTasks ? "border-carbon bg-white text-carbon" : "border-steel bg-white text-graphite"}`}><CheckSquare size={16} weight="bold" aria-hidden="true" /> Tareas {showTasks ? "visibles" : "ocultas"}</button>}
+          {data.tasksReady && <button type="button" aria-pressed={showTasks} onClick={() => setShowTasks(!showTasks)} className={`press inline-flex min-h-12 shrink-0 lg:min-h-10 items-center gap-1.5 rounded-full border-2 border-dashed px-3.5 text-sm font-bold ${showTasks ? "border-carbon bg-white text-carbon" : "border-steel bg-white text-graphite"}`}><CheckSquare size={16} weight="bold" aria-hidden="true" /> Tareas {showTasks ? "visibles" : "ocultas"}</button>}
         </div>
       </div>
 

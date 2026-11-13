@@ -11,7 +11,7 @@ import { btnOutline, btnPrimary } from "./ui";
  */
 type Row = { id: string; description: string; quantity: string; price: string };
 const rowsFor = (service: string): Row[] => (BUDGET_SERVICES.find((s) => s.id === service) ?? BUDGET_SERVICES[0]).rows.map((description) => ({ id: crypto.randomUUID(), description, quantity: "1", price: "" }));
-const field = "mt-1 min-h-12 w-full rounded-lg border border-steel px-3 text-base";
+const field = "mt-1 min-h-14 w-full rounded-lg border-2 border-steel bg-white px-3 text-base focus:border-carbon";
 
 export default function DirectBudgetScreen() {
   const [service, setService] = useState<string>(BUDGET_SERVICES[0].id);
@@ -48,11 +48,11 @@ export default function DirectBudgetScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/admin" className="text-lg font-bold underline decoration-orange underline-offset-4">Volver al inicio</Link>
+      <Link href="/admin" className="press inline-flex min-h-12 items-center self-start text-lg font-bold underline decoration-orange underline-offset-4">Volver al inicio</Link>
       <header><h1 className="font-display text-3xl font-extrabold">Crear presupuesto PDF</h1><p className="mt-2 text-graphite">Sin cotización: no se guarda nada en el sistema.</p></header>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
-        <label className="text-sm font-bold">Cliente<input aria-label="Cliente" maxLength={120} autoComplete="off" value={customer} onChange={(e) => { setCustomer(e.target.value); clear(); }} className={field} /></label>
-        <label className="text-sm font-bold">Vehículo <span className="font-normal text-graphite">(opcional)</span><input aria-label="Vehículo" maxLength={120} autoComplete="off" placeholder="Marca, modelo y patente" value={vehicle} onChange={(e) => { setVehicle(e.target.value); clear(); }} className={field} /></label>
+        <label className="text-sm font-bold">Cliente<input aria-label="Cliente" maxLength={120} autoComplete="off" autoCapitalize="words" enterKeyHint="next" value={customer} onChange={(e) => { setCustomer(e.target.value); clear(); }} className={field} /></label>
+        <label className="text-sm font-bold">Vehículo <span className="font-normal text-graphite">(opcional)</span><input aria-label="Vehículo" maxLength={120} autoComplete="off" autoCapitalize="characters" enterKeyHint="next" placeholder="Marca, modelo y patente" value={vehicle} onChange={(e) => { setVehicle(e.target.value); clear(); }} className={field} /></label>
         <label className="text-sm font-bold">Referencia <span className="font-normal text-graphite">(opcional)</span><input aria-label="Referencia" maxLength={30} autoComplete="off" value={reference} onChange={(e) => { setReference(e.target.value); clear(); }} className={field} /></label>
         <label className="text-lg font-bold">Servicio<select value={service} onChange={(e) => { if (rows.some((r) => r.price.trim()) && !window.confirm("Cambiar de servicio borra los montos de esta ficha. ¿Continuar?")) return; setService(e.target.value); editRows(rowsFor(e.target.value)); }} className="mt-2 min-h-14 w-full rounded-lg border-2 border-steel bg-white px-3 text-base">{BUDGET_SERVICES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <p className="text-graphite">Pon el precio de cada trabajo. Deja vacío lo que no vas a cobrar.</p>
@@ -60,9 +60,9 @@ export default function DirectBudgetScreen() {
           <div key={row.id} className="rounded-xl border border-mist bg-white p-4">
             <div className="flex items-start gap-2">
               <label className="min-w-0 flex-1 text-sm font-bold">Repuesto o trabajo<input aria-label={`Concepto ${i + 1}`} maxLength={160} value={row.description} onChange={(e) => editRows(rows.map((r) => (r.id === row.id ? { ...r, description: e.target.value } : r)))} className={field} /></label>
-              <button type="button" onClick={() => editRows(rows.filter((r) => r.id !== row.id))} aria-label={`Quitar ${row.description || "fila"}`} className="mt-5 min-h-12 px-2 text-sm font-bold text-graphite underline">Quitar</button>
+              <button type="button" onClick={() => editRows(rows.filter((r) => r.id !== row.id))} aria-label={`Quitar ${row.description || "fila"}`} className="mt-5 min-h-14 px-2 text-sm font-bold text-graphite underline">Quitar</button>
             </div>
-            <div className="mt-3 grid grid-cols-[5.5rem_1fr] gap-3">
+            <div className="mt-3 grid grid-cols-[6rem_1fr] gap-3">
               <label className="text-sm font-bold">Cantidad<input aria-label={`Cantidad ${i + 1}`} type="number" min={1} max={999} step={1} inputMode="numeric" value={row.quantity} onChange={(e) => editRows(rows.map((r) => (r.id === row.id ? { ...r, quantity: e.target.value } : r)))} className={field} /></label>
               <label className="text-sm font-bold">Precio unitario ($)<input aria-label={`Precio ${i + 1}`} inputMode="numeric" placeholder="Monto" value={row.price} onChange={(e) => editRows(rows.map((r) => (r.id === row.id ? { ...r, price: e.target.value } : r)))} className={field} /></label>
             </div>
@@ -79,10 +79,10 @@ export default function DirectBudgetScreen() {
           <p role="status" className="font-bold">PDF listo. No se guardó en el sistema.</p>
           <button type="button" className={btnPrimary} onClick={share}>Compartir PDF</button>
           <a className={btnOutline} href={url} target="_blank" rel="noopener noreferrer">Abrir PDF</a>
-          <a href={url} download={file.name} className="text-center font-bold underline">Descargar PDF</a>
+          <a href={url} download={file.name} className="press inline-flex min-h-12 items-center justify-center font-bold underline">Descargar PDF</a>
         </div>
       )}
-      <Link href="/admin" className="text-center font-bold underline">Cancelar</Link>
+      <Link href="/admin" className="press inline-flex min-h-12 items-center justify-center font-bold underline">Cancelar</Link>
     </div>
   );
 }

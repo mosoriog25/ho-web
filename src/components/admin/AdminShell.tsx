@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { CalendarBlank, CheckSquare, ClipboardText, House, Users } from "@phosphor-icons/react";
+import { ArrowRight, CalendarBlank, CheckSquare, ClipboardText, DotsThreeCircle, FilePdf, GearSix, House, ListMagnifyingGlass, Users } from "@phosphor-icons/react";
 import { useAdmin as useAdminCtx } from "./AdminProvider";
 import { Sheet, btnDanger, btnOutline, btnPrimary } from "./ui";
 import { adminEnabled, hoMode } from "@/config/booking";
@@ -21,6 +21,14 @@ const nav = [
   { href: "/admin/tareas", label: "Tareas", icon: CheckSquare },
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: ClipboardText },
   { href: "/admin/clientes", label: "Clientes", icon: Users },
+] as const;
+
+/** Barra inferior (solo móvil): las cuatro tareas diarias + «Más». */
+const tabs = [
+  { href: "/admin", label: "Inicio", icon: House },
+  { href: "/admin/cotizaciones", label: "Cotizaciones", icon: ClipboardText },
+  { href: "/admin/agenda", label: "Agenda", icon: CalendarBlank },
+  { href: "/admin/tareas", label: "Tareas", icon: CheckSquare },
 ] as const;
 
 const subscribeOnline = (cb: () => void) => {
@@ -48,6 +56,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const live = hoMode === "live";
   const data = useAdminData();
   const [menu, setMenu] = useState(false);
+  const [more, setMore] = useState(false);
   const router = useRouter();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
@@ -67,6 +76,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const pending = data.appointments.filter((a) => a.status === "pendiente").length;
   const newQuotes = data.quotes.filter((q) => q.status === "nueva").length;
   const badge: Record<string, number> = { "/admin": pending, "/admin/cotizaciones": newQuotes, "/admin/tareas": data.tasksReady ? data.unreadCount : 0 };
+  const moreOn = path.startsWith("/admin/clientes") || path.startsWith("/admin/presupuesto");
   const isActive = (href: string) => (href === "/admin" ? path === "/admin" || path.startsWith("/admin/solicitud") : path.startsWith(href));
 
   return (
@@ -130,16 +140,16 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <main id="contenido-admin" tabIndex={-1} className={`mx-auto w-full ${path.startsWith("/admin/agenda") ? "max-w-6xl" : "max-w-2xl"} px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10`}>{children}</main>
 
         {/* ------------- navegación inferior (móvil) */}
-        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-mist bg-white lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-mist bg-white/95 backdrop-blur-md lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
           <ul className="mx-auto grid max-w-2xl grid-cols-5">
-            {nav.map(({ href, label, icon: Icon }) => {
+            {tabs.map(({ href, label, icon: Icon }) => {
               const on = isActive(href);
               return (
                 <li key={href}>
-                  <Link href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-[4.5rem] flex-col items-center justify-center gap-1 text-[0.8125rem] ${on ? "font-extrabold text-carbon" : "font-semibold text-graphite"}`}>
-                    {on && <span aria-hidden="true" className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-orange" />}
+                  <Link href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.75rem] ${on ? "font-extrabold text-carbon" : "font-semibold text-graphite"}`}>
+                    {on && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-orange" />}
                     <span className="relative">
-                      <Icon size={28} weight={on ? "fill" : "regular"} aria-hidden="true" />
+                      <Icon size={26} weight={on ? "fill" : "regular"} aria-hidden="true" />
                       {badge[href] > 0 && <span className="absolute -right-3.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-orange px-1 text-xs font-extrabold leading-5 text-carbon"><span className="sr-only">{badge[href]} nuevas</span><span aria-hidden="true">{badge[href]}</span></span>}
                     </span>
                     {label}
@@ -147,9 +157,41 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 </li>
               );
             })}
+            <li>
+              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-0.5 text-[0.75rem] ${moreOn ? "font-extrabold text-carbon" : "font-semibold text-graphite"}`}>
+                {moreOn && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-orange" />}
+                <DotsThreeCircle size={26} weight={moreOn ? "fill" : "regular"} aria-hidden="true" />
+                Más
+              </button>
+            </li>
           </ul>
         </nav>
       </div>
+
+      <Sheet open={more} onClose={() => setMore(false)} title="Más">
+        <ul className="flex flex-col gap-2.5">
+          {([
+            { href: "/admin/clientes", label: "Clientes y vehículos", sub: "Fichas e historial", icon: Users },
+            { href: "/admin/presupuesto", label: "Crear presupuesto PDF", sub: "Sin crear cotización", icon: FilePdf },
+            { href: "/admin/cotizaciones/seguimiento", label: "Seguimiento de cotizaciones", sub: "Quién respondió y confirmó", icon: ListMagnifyingGlass },
+          ] as const).map(({ href, label, sub, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href} onClick={() => setMore(false)} className="press flex min-h-16 items-center gap-4 rounded-xl border border-mist bg-white px-4 hover:bg-warm">
+                <Icon size={26} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold leading-tight">{label}</span><span className="block text-base text-graphite">{sub}</span></span>
+                <ArrowRight size={20} weight="bold" aria-hidden="true" className="shrink-0" />
+              </Link>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={() => { setMore(false); setMenu(true); }} className="press flex min-h-16 w-full items-center gap-4 rounded-xl border border-mist bg-white px-4 text-left hover:bg-warm">
+              <GearSix size={26} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold leading-tight">Opciones</span><span className="block text-base text-graphite">{live ? "Sesión y avisos" : "Usuario y datos de prueba"}</span></span>
+              <ArrowRight size={20} weight="bold" aria-hidden="true" className="shrink-0" />
+            </button>
+          </li>
+        </ul>
+      </Sheet>
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Opciones">
         {live ? (

@@ -76,7 +76,7 @@ export default function TasksScreen() {
             <>
               <div role="group" aria-label="Filtrar por estado" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
                 {(["abiertas", ...TASK_STATUSES.filter((s) => s !== "pendiente" && s !== "en_proceso"), "todas"] as Scope[]).map((s) => (
-                  <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className={`press min-h-10 shrink-0 rounded-full border-2 px-4 text-sm font-bold ${scope === s ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>{s === "abiertas" ? "Abiertas" : s === "todas" ? "Todas" : taskStatusLabel[s]}</button>
+                  <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className={`press min-h-12 shrink-0 lg:min-h-10 rounded-full border-2 px-4 text-sm font-bold ${scope === s ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>{s === "abiertas" ? "Abiertas" : s === "todas" ? "Todas" : taskStatusLabel[s]}</button>
                 ))}
               </div>
               {scoped(visible).length === 0 ? <EmptyState title="Ninguna tarea coincide" /> : <ul className="grid gap-3 md:grid-cols-2">{scoped(visible).map((t) => <li key={t.id}><TaskCard t={t} onOpen={setOpenId} /></li>)}</ul>}
