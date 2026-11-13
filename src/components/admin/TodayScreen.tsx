@@ -20,9 +20,9 @@ const greeting = (time: string) => { const h = Number(time.slice(0, 2)); return 
 /** Un número grande con su etiqueta. */
 function Stat({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-xl px-3 py-3 ${hot && n > 0 ? "bg-orange text-carbon" : "border border-mist bg-white"}`}>
-      <p className="font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em]">{n}</p>
-      <p className="mt-1.5 text-[0.75rem] font-bold uppercase leading-tight tracking-[0.03em] min-[400px]:text-[0.8125rem] min-[400px]:tracking-[0.05em]">{label}</p>
+    <div className={`min-w-0 rounded-2xl px-3 py-2.5 ${hot && n > 0 ? "bg-orange text-carbon" : "admin-card"}`}>
+      <p className="font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.03em]">{n}</p>
+      <p className="mt-1 text-[0.6875rem] font-bold uppercase leading-tight tracking-[0.02em] [hyphens:auto] min-[400px]:text-[0.75rem]">{label}</p>
     </div>
   );
 }
@@ -53,13 +53,13 @@ export default function TodayScreen() {
   const shortDate = (d: string) => (d === now.date ? undefined : d === tomorrow ? "Mañana" : (() => { const f = formatDayShort(d); return `${f.weekday} ${f.day}`; })());
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader kicker={`${greeting(now.time)} · ${cap(formatDateLong(now.date))}`} title={user} />
 
       {!ready && <LoadingState className="h-[26rem]" />}
 
       {ready && (
-        <div className="admin-in grid grid-cols-3 gap-2.5" role="group" aria-label="Resumen del día">
+        <div className="admin-in grid grid-cols-3 gap-2" role="group" aria-label="Resumen del día">
           <Stat n={pending.length} label="Por confirmar" hot />
           <Stat n={confirmedToday} label="Para hoy" />
           <Stat n={inShop} label="En taller" />
@@ -71,10 +71,10 @@ export default function TodayScreen() {
       )}
 
       {/* acción rápida */}
-      <Link href="/admin/presupuesto" className="press on-dark flex min-h-16 items-center gap-4 rounded-xl bg-carbon px-4 text-white hover:bg-graphite">
-        <FilePdf size={28} weight="fill" aria-hidden="true" className="shrink-0 text-orange" />
-        <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold leading-tight">Crear presupuesto PDF</span><span className="block text-base text-white/70">Sin crear cotización</span></span>
-        <ArrowRight size={22} weight="bold" aria-hidden="true" />
+      <Link href="/admin/presupuesto" className="press on-dark flex min-h-[4.25rem] items-center gap-3 rounded-2xl bg-carbon px-3.5 py-3 text-white shadow-[0_8px_20px_-10px_rgb(17_19_21/0.6)] hover:bg-graphite">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10"><FilePdf size={24} weight="fill" className="text-orange" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-[1.0625rem] font-extrabold leading-tight">Crear presupuesto PDF</span><span className="mt-0.5 block text-sm leading-tight text-white/65">Sin crear cotización</span></span>
+        <ArrowRight size={20} weight="bold" aria-hidden="true" className="shrink-0 text-white/70" />
       </Link>
 
       {/* ------------------------------------------------ por confirmar: lo primero que hay que resolver */}

@@ -25,11 +25,12 @@ const nav = [
 
 /** Barra inferior (solo móvil): las cuatro tareas diarias + «Más». */
 const tabs = [
-  { href: "/admin", label: "Inicio", icon: House },
-  { href: "/admin/cotizaciones", label: "Cotizaciones", icon: ClipboardText },
-  { href: "/admin/agenda", label: "Agenda", icon: CalendarBlank },
-  { href: "/admin/tareas", label: "Tareas", icon: CheckSquare },
+  { href: "/admin", label: "Inicio", short: "Inicio", icon: House },
+  { href: "/admin/cotizaciones", label: "Cotizaciones", short: "Cotiz.", icon: ClipboardText },
+  { href: "/admin/agenda", label: "Agenda", short: "Agenda", icon: CalendarBlank },
+  { href: "/admin/tareas", label: "Tareas", short: "Tareas", icon: CheckSquare },
 ] as const;
+const navItem = (on: boolean) => `press relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0.5 text-[0.65rem] font-bold leading-none tracking-tight transition-colors duration-200 ${on ? "bg-carbon text-white" : "text-graphite"}`;
 
 const subscribeOnline = (cb: () => void) => {
   window.addEventListener("online", cb);
@@ -43,9 +44,9 @@ const subscribeOnline = (cb: () => void) => {
 /** Quién está usando la app: círculo con la inicial + nombre. Se toca para abrir Opciones. */
 function UserChip({ name, onClick, label }: { name: string; onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="press on-dark inline-flex min-h-12 items-center gap-2.5 rounded-full bg-white/10 py-1 pl-1 pr-4 text-base font-bold text-white hover:bg-white/15">
-      <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-orange font-display text-lg font-extrabold text-carbon">{name.charAt(0).toUpperCase()}</span>
-      {name}
+    <button type="button" onClick={onClick} aria-label={label} className="press on-dark inline-flex min-h-11 max-w-[10rem] items-center gap-2 rounded-full bg-white/10 py-0.5 pl-0.5 pr-3.5 text-sm font-bold text-white hover:bg-white/15 lg:min-h-12 lg:max-w-none lg:gap-2.5 lg:py-1 lg:pl-1 lg:pr-4 lg:text-base">
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-orange font-display text-base font-extrabold text-carbon lg:text-lg">{name.charAt(0).toUpperCase()}</span>
+      <span className="truncate">{name}</span>
     </button>
   );
 }
@@ -107,8 +108,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       <div className="min-w-0">
         {/* ------------- barra superior (móvil) */}
-        <header className="on-dark sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between bg-carbon px-4 pt-[env(safe-area-inset-top)] text-white lg:hidden">
-          <Link href="/admin" aria-label="H&O Admin, ir a Hoy" className="press flex min-h-12 items-center"><BrandLogo variant="white" className="h-10 w-auto" /></Link>
+        <header className="on-dark sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between bg-carbon px-4 pt-[env(safe-area-inset-top)] text-white lg:hidden">
+          <Link href="/admin" aria-label="H&O Admin, ir a Hoy" className="press flex min-h-11 items-center"><BrandLogo variant="white" className="h-8 w-auto" /></Link>
           <div className="flex items-center gap-2"><NotificationBell /><UserChip name={user} onClick={() => setMenu(true)} label={`Sesión de ${user}. Abrir opciones`} /></div>
         </header>
 
@@ -131,36 +132,34 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 <button type="button" onClick={() => void data.refresh()} className="press min-h-10 px-2 font-extrabold underline underline-offset-4">Reintentar</button>
               </div>
             )}
-            {data.testRules && <p role="note" className="border-b border-mist bg-white px-4 py-2 text-center text-sm font-semibold text-graphite">Agenda de prueba: las reglas de horario son TEST y no están confirmadas por H&amp;O.</p>}
+            {data.testRules && <p role="note" className="border-b border-mist bg-white px-4 py-1.5 text-center text-xs font-semibold text-graphite sm:text-sm">Agenda de prueba: las reglas de horario son TEST y no están confirmadas por H&amp;O.</p>}
           </>
         ) : (
-          <p role="note" className="border-b border-mist bg-mist/60 px-4 py-1.5 text-center text-[0.75rem] font-bold uppercase tracking-[0.08em] text-graphite">Modo demo · datos de prueba en este navegador</p>
+          <p role="note" className="border-b border-mist bg-mist/60 px-4 py-1 text-center text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-graphite">Modo demo · datos de prueba en este navegador</p>
         )}
 
-        <main id="contenido-admin" tabIndex={-1} className={`mx-auto w-full ${path.startsWith("/admin/agenda") ? "max-w-6xl" : "max-w-2xl"} px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12 lg:pt-10`}>{children}</main>
+        <main id="contenido-admin" tabIndex={-1} className={`mx-auto w-full ${path.startsWith("/admin/agenda") ? "max-w-6xl" : "max-w-2xl"} px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-6 lg:pb-12 lg:pt-10`}>{children}</main>
 
         {/* ------------- navegación inferior (móvil) */}
-        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-mist bg-white/95 backdrop-blur-md lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
-          <ul className="mx-auto grid max-w-2xl grid-cols-5">
-            {tabs.map(({ href, label, icon: Icon }) => {
+        <nav aria-label="Secciones" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}>
+          <ul className="admin-glass pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-0.5 rounded-[1.75rem] p-1.5">
+            {tabs.map(({ href, label, short, icon: Icon }) => {
               const on = isActive(href);
               return (
-                <li key={href}>
-                  <Link href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.75rem] ${on ? "font-extrabold text-carbon" : "font-semibold text-graphite"}`}>
-                    {on && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-orange" />}
+                <li key={href} className="min-w-0">
+                  <Link href={href} aria-current={on ? "page" : undefined} className={navItem(on)}>
                     <span className="relative">
-                      <Icon size={26} weight={on ? "fill" : "regular"} aria-hidden="true" />
-                      {badge[href] > 0 && <span className="absolute -right-3.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-orange px-1 text-xs font-extrabold leading-5 text-carbon"><span className="sr-only">{badge[href]} nuevas</span><span aria-hidden="true">{badge[href]}</span></span>}
+                      <Icon size={23} weight={on ? "fill" : "regular"} aria-hidden="true" />
+                      {badge[href] > 0 && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-orange px-1 text-[0.625rem] font-extrabold leading-none text-carbon ring-2 ring-white"><span className="sr-only">{badge[href]} nuevas</span><span aria-hidden="true">{badge[href]}</span></span>}
                     </span>
-                    {label}
+                    <span className="max-w-full truncate"><span className="min-[380px]:hidden">{short}</span><span className="max-[379px]:hidden">{label}</span></span>
                   </Link>
                 </li>
               );
             })}
-            <li>
-              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-0.5 text-[0.75rem] ${moreOn ? "font-extrabold text-carbon" : "font-semibold text-graphite"}`}>
-                {moreOn && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-orange" />}
-                <DotsThreeCircle size={26} weight={moreOn ? "fill" : "regular"} aria-hidden="true" />
+            <li className="min-w-0">
+              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={navItem(moreOn) + " w-full"}>
+                <DotsThreeCircle size={23} weight={moreOn ? "fill" : "regular"} aria-hidden="true" />
                 Más
               </button>
             </li>

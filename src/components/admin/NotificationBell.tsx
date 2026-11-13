@@ -53,7 +53,7 @@ export default function NotificationBell({ className = "" }: { className?: strin
   const Icon = n > 0 ? BellRinging : Bell;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={n > 0 ? `Notificaciones: ${n} sin leer` : "Notificaciones"} className={`press on-dark relative inline-flex size-12 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/15 ${className}`}>
+      <button type="button" onClick={() => setOpen(true)} aria-label={n > 0 ? `Notificaciones: ${n} sin leer` : "Notificaciones"} className={`press on-dark relative inline-flex size-11 items-center lg:size-12 justify-center rounded-full bg-white/10 text-white hover:bg-white/15 ${className}`}>
         <Icon size={26} weight={n > 0 ? "fill" : "regular"} aria-hidden="true" />
         {n > 0 && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-orange px-1 text-xs font-extrabold leading-5 text-carbon">{n > 9 ? "9+" : n}</span>}
       </button>

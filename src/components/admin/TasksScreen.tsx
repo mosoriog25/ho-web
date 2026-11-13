@@ -50,19 +50,19 @@ export default function TasksScreen() {
   const none = data.tasks.length === 0;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <PageHeader title="Tareas">
         <button type="button" onClick={() => setCreating(true)} className={btnPrimary + " !min-h-12 !w-auto !px-4 !text-base"}><Plus size={20} weight="bold" aria-hidden="true" /> Nueva tarea</button>
       </PageHeader>
 
-      <div role="tablist" aria-label="Vista de tareas" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {TABS.map(([t, label]) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`press min-h-12 rounded-lg border-2 px-2 text-base font-bold ${tab === t ? "border-carbon bg-carbon text-white" : "border-steel bg-white text-carbon"}`}>{label}</button>)}
+      <div role="tablist" aria-label="Vista de tareas" className="admin-chips">
+        {TABS.map(([t, label]) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="admin-chip">{label}</button>)}
       </div>
 
       <label className="relative block">
         <span className="sr-only">Buscar tareas</span>
         <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-graphite" />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por título, descripción o dirección" className="block min-h-12 w-full rounded-lg border-2 border-steel bg-white pl-11 pr-4 text-base text-carbon placeholder:text-graphite/70 focus:border-carbon" />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar tareas" className="block min-h-12 w-full rounded-full border border-steel/50 bg-white pl-11 pr-4 text-base text-carbon placeholder:text-graphite/70 focus:border-carbon" />
       </label>
 
       {none ? (
@@ -74,9 +74,9 @@ export default function TasksScreen() {
           {tab === "mias" && <Mine tasks={visible} me={me} onOpen={setOpenId} />}
           {tab === "lista" && (
             <>
-              <div role="group" aria-label="Filtrar por estado" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <div role="group" aria-label="Filtrar por estado" className="admin-chips">
                 {(["abiertas", ...TASK_STATUSES.filter((s) => s !== "pendiente" && s !== "en_proceso"), "todas"] as Scope[]).map((s) => (
-                  <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className={`press min-h-12 shrink-0 lg:min-h-10 rounded-full border-2 px-4 text-sm font-bold ${scope === s ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>{s === "abiertas" ? "Abiertas" : s === "todas" ? "Todas" : taskStatusLabel[s]}</button>
+                  <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className="admin-chip">{s === "abiertas" ? "Abiertas" : s === "todas" ? "Todas" : taskStatusLabel[s]}</button>
                 ))}
               </div>
               {scoped(visible).length === 0 ? <EmptyState title="Ninguna tarea coincide" /> : <ul className="grid gap-3 md:grid-cols-2">{scoped(visible).map((t) => <li key={t.id}><TaskCard t={t} onOpen={setOpenId} /></li>)}</ul>}

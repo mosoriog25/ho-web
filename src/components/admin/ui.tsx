@@ -40,7 +40,7 @@ const chipIcon = { pendiente: Clock, confirmada: CalendarCheck, en_servicio: Wre
 export function StatusChip({ status }: { status: AppointmentStatus }) {
   const Icon = chipIcon[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[0.8125rem] font-bold uppercase tracking-[0.06em] ${chipStyle[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.75rem] font-bold uppercase tracking-[0.04em] ${chipStyle[status]}`}>
       <Icon size={16} weight="bold" aria-hidden="true" /> {statusLabel[status]}
     </span>
   );
@@ -48,14 +48,14 @@ export function StatusChip({ status }: { status: AppointmentStatus }) {
 
 export function QuoteChip({ status }: { status: QuoteStatus }) {
   const style = status === "nueva" ? "bg-orange text-carbon" : status === "en_revision" ? "border-2 border-carbon bg-white text-carbon" : status === "confirmada" ? "bg-carbon text-white" : "border border-mist bg-mist/60 text-graphite";
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[0.8125rem] font-bold uppercase tracking-[0.06em] ${style}`}>{status === "confirmada" && <CheckCircle size={16} weight="bold" aria-hidden="true" />}{quoteLabel[status]}</span>;
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.75rem] font-bold uppercase tracking-[0.04em] ${style}`}>{status === "confirmada" && <CheckCircle size={16} weight="bold" aria-hidden="true" />}{quoteLabel[status]}</span>;
 }
 
 // ------------------------------------------------------------- botones (mínimo 56 px de alto)
 const btn = "press [&_svg]:shrink-0 inline-flex items-center justify-center gap-2.5 rounded-lg text-base font-bold disabled:opacity-50";
 export const btnPrimary = `${btn} min-h-16 w-full bg-orange px-5 text-lg text-carbon hover:bg-[#ff6236]`;
-export const btnOutline = `${btn} min-h-14 w-full border-2 border-carbon bg-white px-4 text-carbon hover:bg-carbon hover:text-white`;
-export const btnDanger = `${btn} min-h-14 w-full border-2 border-[#b42318] bg-white px-4 text-[#b42318] hover:bg-[#b42318] hover:text-white`;
+export const btnOutline = `${btn} min-h-14 w-full border-2 max-lg:border max-lg:border-carbon/30 border-carbon bg-white px-4 text-carbon hover:bg-carbon hover:text-white`;
+export const btnDanger = `${btn} min-h-14 w-full border-2 max-lg:border border-[#b42318] bg-white px-4 text-[#b42318] hover:bg-[#b42318] hover:text-white`;
 export const btnGhost = `${btn} min-h-12 px-4 text-graphite hover:text-carbon`;
 /** Enlace de texto subrayado, para acciones secundarias ("Ver ficha del cliente"). */
 export const linkText = "press inline-flex min-h-12 items-center justify-center gap-2 text-base font-bold text-carbon underline decoration-orange decoration-2 underline-offset-4";
@@ -85,9 +85,9 @@ export function PageHeader({ title, kicker, sub, children }: { title: string; ki
   return (
     <div className="flex items-end justify-between gap-4">
       <div className="min-w-0">
-        {kicker && <p className="text-[0.75rem] font-bold uppercase tracking-[0.2em] text-graphite">{kicker}</p>}
-        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-4xl">{title}</h1>
-        {sub && <p className="mt-1 text-lg text-graphite">{sub}</p>}
+        {kicker && <p className="text-[0.6875rem] font-bold uppercase tracking-[0.1em] text-graphite sm:text-[0.75rem] sm:tracking-[0.2em]">{kicker}</p>}
+        <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-4xl">{title}</h1>
+        {sub && <p className="mt-1 text-base text-graphite sm:text-lg">{sub}</p>}
       </div>
       {children}
     </div>
@@ -98,10 +98,10 @@ export function PageHeader({ title, kicker, sub, children }: { title: string; ki
 export function SectionTitle({ id, children, count, attention, right }: { id?: string; children: React.ReactNode; count?: number; attention?: boolean; right?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 id={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 font-display text-xl font-extrabold uppercase tracking-[0.02em]">
+      <h2 id={id} className="flex min-w-0 items-center gap-2 font-display text-[1.0625rem] font-extrabold uppercase tracking-[0.02em] sm:gap-2.5 sm:text-xl">
         {attention && <span aria-hidden="true" className="size-2.5 rounded-full bg-orange" />}
         {children}
-        {count !== undefined && <span className="rounded-full bg-carbon px-2.5 py-0.5 text-sm font-bold text-white">{count}</span>}
+        {count !== undefined && <span className="rounded-full bg-carbon px-2 py-px text-[0.8125rem] font-bold leading-5 text-white sm:px-2.5 sm:text-sm">{count}</span>}
       </h2>
       {right}
     </div>
@@ -118,7 +118,7 @@ export function BackButton({ onClick, href, label = "Volver" }: { onClick?: () =
 }
 
 export function PlateChip({ plate }: { plate: string }) {
-  return <span className="inline-block rounded border-2 border-carbon bg-white px-2 py-px font-display text-[0.9375rem] font-extrabold tracking-[0.14em] text-carbon">{formatPlate(plate)}</span>;
+  return <span className="inline-block rounded border-[1.5px] border-carbon bg-white px-1.5 py-px font-display text-[0.8125rem] font-extrabold tracking-[0.12em] sm:text-[0.9375rem] text-carbon">{formatPlate(plate)}</span>;
 }
 
 /** Dato con etiqueta (pantalla de solicitud y cotización). */
@@ -221,10 +221,10 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, text, confirmLa
 // ------------------------------------------------------------- estados vacío / carga / error
 export function EmptyState({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border-2 border-dashed border-steel/60 bg-white/60 px-5 py-8 text-center">
-      <p className="font-display text-xl font-extrabold">{title}</p>
-      {text && <p className="mx-auto mt-2 max-w-sm text-base text-graphite">{text}</p>}
-      {children && <div className="mt-5 flex justify-center">{children}</div>}
+    <div className="rounded-xl border border-dashed border-steel/60 bg-white/60 px-4 py-5 text-center sm:border-2 sm:px-5 sm:py-8">
+      <p className="font-display text-base font-extrabold sm:text-xl">{title}</p>
+      {text && <p className="mx-auto mt-1.5 max-w-sm text-sm text-graphite sm:mt-2 sm:text-base">{text}</p>}
+      {children && <div className="mt-4 flex justify-center sm:mt-5">{children}</div>}
     </div>
   );
 }

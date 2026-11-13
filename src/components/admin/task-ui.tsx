@@ -93,11 +93,11 @@ export function TaskCard({ t, onOpen, compactActions }: { t: Task; onOpen: (id: 
   const quote = t.quoteId ? quotes.find((q) => q.id === t.quoteId) : undefined;
   const closed = t.status === "completada" || t.status === "cancelada";
   return (
-    <div className={`overflow-hidden rounded-xl border-2 border-dashed bg-white ${overdue ? "border-[#c8372d]" : "border-steel/50"} ${closed ? "opacity-80" : ""}`}>
+    <div className={`overflow-hidden rounded-2xl border-[1.5px] border-dashed bg-white ${overdue ? "border-[#c8372d]" : "border-steel/50"} ${closed ? "opacity-80" : ""}`}>
       <button type="button" onClick={() => onOpen(t.id)} className="press block w-full px-4 py-3 text-left hover:bg-warm">
         <span className="flex flex-wrap items-center gap-2"><TaskStatusChip status={t.status} small />{t.priority !== "normal" && <PriorityChip priority={t.priority} small />}{overdue && <span className="inline-flex items-center gap-1 rounded-full bg-[#c8372d] px-2 py-px text-[0.6875rem] font-bold uppercase text-white"><Clock size={12} weight="bold" aria-hidden="true" /> Vencida</span>}</span>
-        <span className={`mt-2 block text-lg font-extrabold leading-tight ${t.status === "cancelada" ? "line-through" : ""}`}>{t.title}</span>
-        <span className="mt-1 block text-base font-semibold text-graphite">{formatDue(t.dueAt)}</span>
+        <span className={`mt-2 block text-[1.0625rem] font-extrabold leading-tight ${t.status === "cancelada" ? "line-through" : ""}`}>{t.title}</span>
+        <span className="mt-1 block text-[0.9375rem] font-semibold text-graphite">{formatDue(t.dueAt)}</span>
         {t.address && <span className="mt-0.5 flex items-center gap-1 text-sm text-graphite"><MapPin size={14} aria-hidden="true" /><span className="truncate">{t.address}</span></span>}
         {quote && <span className="mt-0.5 block truncate text-sm text-graphite">Cotización {quote.code} · {cleanName(quote.customer.name)}</span>}
         <span className="mt-2 block"><Avatars ids={t.assignees} /></span>

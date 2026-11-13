@@ -41,7 +41,7 @@ function rangeLabel(view: View, date: string): string {
 
 function Stat({ n, label, short, tone }: { n: number; label: string; short?: string; tone?: AttentionStatus }) {
   return (
-    <div className="min-w-0 rounded-xl border border-mist bg-white px-2 py-2.5 sm:px-3 sm:py-3">
+    <div className="admin-card min-w-0 px-2 py-2.5 sm:px-3 sm:py-3">
       <p className="flex items-center gap-1.5 font-display text-[1.5rem] sm:gap-2 sm:text-[2rem] font-extrabold leading-none tracking-[-0.03em]">
         {tone && <span aria-hidden="true" className={`size-2.5 rounded-full ${attentionTone[tone].dot}`} />}
         {n}
@@ -60,7 +60,7 @@ function Card({ v, onSelect, compact }: { v: AttentionView; onSelect: (id: strin
   const name = quote ? cleanName(quote.customer.name) : "Cotización no disponible";
   const label = `${v.time}, ${name}${vehicle ? `, ${vehicle}` : ""}, ${attentionLabel[a.status]}`;
   return (
-    <button type="button" onClick={() => onSelect(a.id)} aria-label={label} title={label} className={`press block h-full w-full overflow-hidden rounded-lg border border-mist border-l-[5px] text-left ${tone.card} ${isCancelled(a.status) ? "opacity-75" : ""} ${compact ? "px-1.5 py-1" : "px-4 py-3"}`}>
+    <button type="button" onClick={() => onSelect(a.id)} aria-label={label} title={label} className={`press block h-full w-full overflow-hidden rounded-xl border border-mist border-l-4 text-left ${tone.card} ${isCancelled(a.status) ? "opacity-75" : ""} ${compact ? "px-1.5 py-1" : "px-3.5 py-3"}`}>
       {compact ? (
         <>
           <span className="block text-[0.75rem] font-extrabold leading-tight">{v.time}</span>
@@ -71,11 +71,11 @@ function Card({ v, onSelect, compact }: { v: AttentionView; onSelect: (id: strin
       ) : (
         <>
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-display text-xl font-extrabold leading-none">{v.time}<span className="text-base font-semibold text-graphite"> – {v.endTime}</span></span>
+            <span className="font-display text-lg font-extrabold leading-none">{v.time}<span className="text-[0.9375rem] font-semibold text-graphite"> – {v.endTime}</span></span>
             <AttentionChip status={a.status} small />
           </span>
-          <span className={`mt-2 block text-lg font-extrabold leading-tight ${isCancelled(a.status) ? "line-through decoration-2" : ""}`}>{name}</span>
-          {(vehicle || svc) && <span className="block text-base text-graphite">{[vehicle, svc].filter(Boolean).join(" · ")}</span>}
+          <span className={`mt-1.5 block text-base font-extrabold leading-tight ${isCancelled(a.status) ? "line-through decoration-2" : ""}`}>{name}</span>
+          {(vehicle || svc) && <span className="block text-[0.9375rem] leading-snug text-graphite">{[vehicle, svc].filter(Boolean).join(" · ")}</span>}
           {quote?.vehicle?.plate && <span className="mt-1.5 block"><PlateChip plate={quote.vehicle.plate} /></span>}
         </>
       )}
@@ -94,7 +94,7 @@ function TaskBlock({ t, onSelect, compact }: { t: Task; onSelect: (id: string) =
   const closed = t.status === "completada";
   const label = `Tarea, ${w.time}, ${t.title}, ${taskStatusLabel[t.status]}`;
   return (
-    <button type="button" onClick={() => onSelect(t.id)} aria-label={label} title={label} className={`press block h-full w-full overflow-hidden rounded-lg border-2 border-dashed border-steel bg-white text-left ${closed ? "opacity-70" : ""} ${compact ? "px-1.5 py-1" : "px-4 py-3"}`}>
+    <button type="button" onClick={() => onSelect(t.id)} aria-label={label} title={label} className={`press block h-full w-full overflow-hidden rounded-xl border-[1.5px] border-dashed border-steel bg-white text-left ${closed ? "opacity-70" : ""} ${compact ? "px-1.5 py-1" : "px-3.5 py-3"}`}>
       {compact ? (
         <>
           <span className="flex items-center gap-1 text-[0.75rem] font-extrabold leading-tight"><CheckSquare size={12} weight="bold" aria-hidden="true" className="shrink-0" />{w.time}</span>
@@ -215,11 +215,11 @@ function DayView({ date, items, onSelect, onSelectTask }: { date: string; items:
   if (list.length === 0) return <EmptyState title="No hay nada agendado este día" text="Agenda una atención desde una cotización o crea una tarea con fecha." />;
   const hours = [...new Set(list.map((v) => Math.floor(v.startMin / 60)))].sort((a, b) => a - b);
   return (
-    <ol className="flex flex-col gap-4">
+    <ol className="flex flex-col gap-2.5 sm:gap-4">
       {hours.map((h) => (
         <li key={h} className="flex gap-3">
-          <p className="w-12 shrink-0 pt-3 font-display text-xl font-extrabold">{String(h).padStart(2, "0")}:00</p>
-          <ul className="flex min-w-0 flex-1 flex-col gap-2.5">
+          <p className="hidden w-12 shrink-0 pt-3 font-display text-xl font-extrabold sm:block">{String(h).padStart(2, "0")}:00</p>
+          <ul className="flex min-w-0 flex-1 flex-col gap-2">
             {list.filter((v) => Math.floor(v.startMin / 60) === h).sort((a, b) => a.startMin - b.startMin).map((i) => <li key={itemKey(i)}><ItemView i={i} onSelect={onSelect} onSelectTask={onSelectTask} /></li>)}
           </ul>
         </li>
@@ -237,7 +237,7 @@ function DayStrip({ date, today, items, onPick }: { date: string; today: string;
         const on = d === date;
         const w = formatDayShort(d);
         return (
-          <button key={d} type="button" aria-pressed={on} aria-label={`${cap(formatDateLong(d))}${n ? `, ${n} ${n === 1 ? "elemento" : "elementos"}` : ""}`} onClick={() => onPick(d)} className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 ${on ? "border-carbon bg-carbon text-white" : "border-transparent bg-white"}`}>
+          <button key={d} type="button" aria-pressed={on} aria-label={`${cap(formatDateLong(d))}${n ? `, ${n} ${n === 1 ? "elemento" : "elementos"}` : ""}`} onClick={() => onPick(d)} className={`press flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-2xl border transition-colors ${on ? "border-carbon bg-carbon text-white" : "border-[var(--glass-line)] bg-white"}`}>
             <span className={`text-[0.6875rem] font-bold uppercase ${on ? "text-white/80" : "text-graphite"}`}>{w.weekday.slice(0, 3)}</span>
             <span className={`grid size-7 place-items-center rounded-full font-display text-base font-extrabold ${d === today && !on ? "bg-orange text-carbon" : ""}`}>{w.day}</span>
             <span aria-hidden="true" className={`size-1.5 rounded-full ${n ? (on ? "bg-orange" : "bg-carbon") : "bg-transparent"}`} />
@@ -287,7 +287,7 @@ export default function AttentionsCalendar() {
   const none = data.attentions.length === 0 && !(data.tasksReady && data.tasks.some((t) => t.dueAt));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 sm:gap-5">
       {/* ------------------------------------------------ indicadores (datos reales) */}
       <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5" role="group" aria-label="Resumen de la agenda">
         <Stat n={stats.today} label="Hoy" />
@@ -297,37 +297,37 @@ export default function AttentionsCalendar() {
       </div>
 
       {/* ------------------------------------------------ navegación y vistas */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
-        <div className="flex items-center gap-1.5">
-          <button type="button" aria-label="Anterior" onClick={() => step(-1)} className="press inline-flex size-12 items-center justify-center rounded-lg border-2 border-steel bg-white"><CaretLeft size={22} weight="bold" /></button>
-          <button type="button" aria-label="Siguiente" onClick={() => step(1)} className="press inline-flex size-12 items-center justify-center rounded-lg border-2 border-steel bg-white"><CaretRight size={22} weight="bold" /></button>
-          <button type="button" onClick={() => setDate(today)} disabled={date === today && view === "day"} className="press min-h-12 rounded-lg border-2 border-carbon bg-white px-4 text-base font-bold disabled:opacity-40">Hoy</button>
-        </div>
-        <h2 aria-live="polite" className="order-last w-full min-w-0 font-display text-xl font-extrabold leading-tight md:order-none md:w-auto md:flex-1 md:text-2xl">{rangeLabel(view, date)}</h2>
-        <div role="group" aria-label="Vista" className="flex rounded-lg border-2 border-steel bg-white p-0.5">
-          {views.map(([v, label]) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setOverride(v)} className={`press min-h-12 rounded-md px-4 lg:min-h-11 text-base font-bold ${view === v ? "bg-carbon text-white" : "text-carbon"}`}>{label}</button>
-          ))}
+      <div className="flex items-center justify-between gap-2">
+        <h2 aria-live="polite" className="min-w-0 flex-1 truncate font-display text-lg font-extrabold leading-tight md:text-2xl">{rangeLabel(view, date)}</h2>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button type="button" aria-label="Anterior" onClick={() => step(-1)} className="admin-icon-btn"><CaretLeft size={20} weight="bold" /></button>
+          <button type="button" onClick={() => setDate(today)} disabled={date === today && view === "day"} className="admin-chip">Hoy</button>
+          <button type="button" aria-label="Siguiente" onClick={() => step(1)} className="admin-icon-btn"><CaretRight size={20} weight="bold" /></button>
         </div>
       </div>
 
       {view === "day" && <DayStrip date={date} today={today} items={items} onPick={setDate} />}
 
-      {/* ------------------------------------------------ búsqueda y filtro por estado */}
-      <div className="flex flex-col gap-3">
-        <label className="relative block">
-          <span className="sr-only">Buscar por cliente, patente o vehículo</span>
-          <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-graphite" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente, patente o vehículo" className="block min-h-12 w-full rounded-lg border-2 border-steel bg-white pl-11 pr-4 text-base text-carbon placeholder:text-graphite/70 focus:border-carbon" />
-        </label>
-        <div role="group" aria-label="Filtrar por estado" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)} className={`press min-h-12 shrink-0 lg:min-h-10 rounded-full border-2 px-4 text-sm font-bold ${filter === null ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>Todas</button>
+      {/* ------------------------------------------------ vista, búsqueda y filtro por estado */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center gap-2">
+          <div role="group" aria-label="Vista" className="admin-seg">
+            {views.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setOverride(v)}>{label}</button>)}
+          </div>
+          <label className="relative block min-w-0 flex-1">
+            <span className="sr-only">Buscar por cliente, patente o vehículo</span>
+            <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-graphite" />
+            <input type="search" enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar…" className="block min-h-11 w-full rounded-full border border-steel/50 bg-white pl-10 pr-3 text-base text-carbon placeholder:text-graphite/70 focus:border-carbon" />
+          </label>
+        </div>
+        <div role="group" aria-label="Filtrar por estado" className="admin-chips">
+          <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)} className="admin-chip">Todas</button>
           {ATTENTION_STATUSES.map((s) => (
-            <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? null : s)} className={`press inline-flex min-h-12 shrink-0 lg:min-h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-bold ${filter === s ? "border-carbon bg-carbon text-white" : "border-steel bg-white"}`}>
-              <span aria-hidden="true" className={`size-2.5 rounded-full ${attentionTone[s].dot}`} /> {attentionLabel[s]} <span className="opacity-70">{counts(s)}</span>
+            <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? null : s)} className="admin-chip">
+              <span aria-hidden="true" className={`size-2 rounded-full ${attentionTone[s].dot}`} /> {attentionLabel[s]} <span className="opacity-60">{counts(s)}</span>
             </button>
           ))}
-          {data.tasksReady && <button type="button" aria-pressed={showTasks} onClick={() => setShowTasks(!showTasks)} className={`press inline-flex min-h-12 shrink-0 lg:min-h-10 items-center gap-1.5 rounded-full border-2 border-dashed px-3.5 text-sm font-bold ${showTasks ? "border-carbon bg-white text-carbon" : "border-steel bg-white text-graphite"}`}><CheckSquare size={16} weight="bold" aria-hidden="true" /> Tareas {showTasks ? "visibles" : "ocultas"}</button>}
+          {data.tasksReady && <button type="button" aria-pressed={showTasks} onClick={() => setShowTasks(!showTasks)} className="admin-chip !border-dashed"><CheckSquare size={16} weight="bold" aria-hidden="true" /> Tareas {showTasks ? "visibles" : "ocultas"}</button>}
         </div>
       </div>
 
